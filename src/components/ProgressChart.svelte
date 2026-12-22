@@ -1,8 +1,24 @@
 <script lang="ts">
-  import { yAxis, type Point, type Series } from '../lib/history/series';
+  import type { Entry } from '../lib/db/schema';
+  import { loadMetric, saveMetric } from '../lib/history/metric';
+  import { buildSeries, yAxis, type Metric, type Point } from '../lib/history/series';
   import { formatNumber, formatShort } from '../lib/i18n/sv';
 
-  let { series }: { series: Series } = $props();
+  let { entries }: { entries: Entry[] } = $props();
+
+  const CHOICES: { metric: Metric; label: string }[] = [
+    { metric: 'kg', label: 'Vikt' },
+    { metric: 'reps', label: 'Reps' },
+  ];
+  let wanted = $state<Metric>(loadMetric());
+  // Without weights there is only one graph, so there is nothing to choose.
+  const canChoose = $derived(buildSeries(entries, 'kg').metric === 'kg');
+  const series = $derived(buildSeries(entries, wanted));
+
+  function choose(metric: Metric): void {
+    wanted = metric;
+    saveMetric(metric);
+  }
 
   const uid = `c${Math.random().toString(36).slice(2, 8)}`;
   let measured = $state(0);
@@ -35,7 +51,16 @@
 </script>
 
 <section class="chart">
-  <h2 class="section-title">{title}</h2>
+  <div class="head">
+    <h2 class="section-title">{title}</h2>
+    {#if canChoose}
+      <div class="choice" role="group" aria-label="Visa i grafen">
+        {#each CHOICES as c (c.metric)}
+          <button type="button" aria-pressed={wanted === c.metric} onclick={() => choose(c.metric)}>{c.label}</button>
+        {/each}
+      </div>
+    {/if}
+  </div>
   <div bind:clientWidth={measured}>
     <svg width={W} height="200" viewBox="0 0 {W} 200" role="img" aria-labelledby="{uid}-t {uid}-d">
       <title id="{uid}-t">{title}</title>
@@ -65,6 +90,45 @@
 <style>
   .chart {
     margin-bottom: var(--sp-4);
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin: var(--sp-4) 0 var(--sp-2);
+  }
+  .head .section-title {
+    margin: 0;
+  }
+  .choice {
+    display: flex;
+    flex: none;
+    border: 1px solid var(--ctrl-border);
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
+  .choice button {
+    min-width: 4rem;
+    min-height: 2.75rem;
+    padding: 0 var(--sp-3);
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+  }
+  .choice button[aria-pressed='true'] {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .choice button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -4px;
+  }
+  .choice button[aria-pressed='true']:focus-visible {
+    outline-color: var(--on-primary);
   }
   svg {
     display: block;

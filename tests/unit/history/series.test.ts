@@ -12,6 +12,16 @@ describe('buildSeries', () => {
     expect(s.omitted).toBe(0);
     expect(s.points.map((p) => [p.date, p.value, p.reps])).toEqual([['2026-12-01', 45, 10], ['2026-12-15', 50, 8]]);
   });
+  it('shows more reps at the same weight when reps are chosen', () => {
+    const entries = [
+      makeEntry('2026-12-01', [{ reps: 10, weightKg: 50 }, { reps: 10, weightKg: 50 }]),
+      makeEntry('2026-12-02', [{ reps: 12, weightKg: 50 }, { reps: 12, weightKg: 50 }]),
+      makeEntry('2026-12-03', [{ reps: 30 }]),
+    ];
+    expect(buildSeries(entries, 'kg').points.map((p) => p.value)).toEqual([50, 50]);
+    expect(buildSeries(entries, 'reps')).toMatchObject({ metric: 'reps', omitted: 0 });
+    expect(buildSeries(entries, 'reps').points.map((p) => p.value)).toEqual([20, 24, 30]);
+  });
   it('sums reps for bodyweight exercises', () => {
     const s = buildSeries([makeEntry('2026-12-01', [{ reps: 12 }, { reps: 10 }, { reps: 8 }]), makeEntry('2026-12-02', [{ reps: 15 }])]);
     expect(s.metric).toBe('reps');

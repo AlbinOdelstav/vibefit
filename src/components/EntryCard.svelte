@@ -2,7 +2,7 @@
   import Icon from './ui/Icon.svelte';
   import type { Entry } from '../lib/db/schema';
   import { entryPath } from '../router.svelte';
-  import { formatDay, formatSet } from '../lib/i18n/sv';
+  import { formatDay, formatSet, formatTotals } from '../lib/i18n/sv';
 
   let { entry }: { entry: Entry } = $props();
 </script>
@@ -15,6 +15,7 @@
   <ol class="sets num" role="list">
     {#each entry.sets as s, i (i)}<li>{formatSet(s)}</li>{/each}
   </ol>
+  <span class="total num">{formatTotals(entry.sets)}</span>
 </a>
 
 <style>
@@ -34,5 +35,12 @@
   }
   .date {
     font-weight: var(--fw-semibold);
+  }
+  .total {
+    display: block;
+    margin-top: var(--sp-2);
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
   }
 </style>

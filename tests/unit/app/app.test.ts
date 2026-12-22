@@ -134,6 +134,38 @@ describe('exercises', () => {
     expect(cards[0]).toContain('I dag');
     expect(cards[0]).toContain('50 kg × 847,5 kg × 6');
     expect(cards[2]).toContain('45 kg × 8');
+    expect(cards[0]).toContain('Totalt 2 set · 14 reps · 685 kg');
+    expect(cards[1]).toMatch(/Totalt 1 set · 20 reps$/);
+    await close();
+    await open('#/');
+    expect(text()).toContain('Totalt 2 set · 14 reps · 685 kg');
+  });
+
+  it('switches the graph between weight and reps and remembers the choice', async () => {
+    const { id } = await exercise();
+    await saveEntry({ exerciseId: id, date: '2026-12-20', sets: [{ reps: 10, weightKg: 50 }, { reps: 10, weightKg: 50 }] });
+    await saveEntry({ exerciseId: id, date: '2026-12-21', sets: [{ reps: 12, weightKg: 50 }, { reps: 12, weightKg: 50 }] });
+    const desc = (): string => document.querySelector('svg[role="img"] desc')!.textContent!;
+    await open(`#/ovning/${id}`);
+    expect(desc()).toContain('Först 50 kg, senast 50 kg');
+    expect(button('Vikt').getAttribute('aria-pressed')).toBe('true');
+    await click('Reps');
+    expect(text()).toContain('Totalt antal reps');
+    expect(desc()).toContain('Först 20 reps, senast 24 reps');
+    await close();
+    await open(`#/ovning/${id}`);
+    expect(button('Reps').getAttribute('aria-pressed')).toBe('true');
+    await click('Vikt');
+    expect(text()).toContain('Tyngsta set (kg)');
+  });
+
+  it('offers no choice when the exercise has no weights', async () => {
+    const { id } = await exercise();
+    await saveEntry({ exerciseId: id, date: '2026-12-20', sets: [{ reps: 10 }] });
+    await saveEntry({ exerciseId: id, date: '2026-12-21', sets: [{ reps: 12 }] });
+    await open(`#/ovning/${id}`);
+    expect(text()).toContain('Totalt antal reps');
+    expect(() => button('Vikt')).toThrow();
   });
 });
 

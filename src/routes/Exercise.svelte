@@ -15,7 +15,6 @@
   import { db, type Entry, type Exercise } from '../lib/db/schema';
   import { deleteExercise } from '../lib/db/exercises';
   import { listEntries } from '../lib/db/entries';
-  import { buildSeries } from '../lib/history/series';
   import { clearExerciseDrafts } from '../lib/log/draft';
   import { leaveTo, logPath, navigate } from '../router.svelte';
   import { toasts } from '../lib/state/toasts.svelte';
@@ -96,7 +95,7 @@
       {#if entries.length === 1}
         <p class="single">Logga ett pass till för att se en graf</p>
       {:else}
-        <ProgressChart series={buildSeries(entries)} />
+        <ProgressChart {entries} />
       {/if}
       <h2 class="section-title">Historik</h2>
       {#each entries as e (e.id)}<EntryCard entry={e} />{/each}

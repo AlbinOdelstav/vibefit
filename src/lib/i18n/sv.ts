@@ -30,6 +30,15 @@ export function formatSet(s: WorkSet): string {
   return s.weightKg === undefined ? `${s.reps} reps` : `${formatNumber(s.weightKg)} kg × ${s.reps}`;
 }
 
+/** "Totalt 3 set · 30 reps · 1 500 kg". The kg is the training volume: weight × reps, summed over the sets. */
+export function formatTotals(sets: WorkSet[]): string {
+  const reps = sets.reduce((sum, s) => sum + s.reps, 0);
+  const kg = sets.reduce((sum, s) => sum + (s.weightKg ?? 0) * s.reps, 0);
+  // Thousands are split with a no-break space, so the number never wraps.
+  const volume = formatNumber(kg).replace(/\B(?=(\d{3})+(?!\d))(?<!,\d*)/g, '\u00a0');
+  return `Totalt ${sets.length} set · ${reps} reps${kg > 0 ? ` · ${volume} kg` : ''}`;
+}
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const WEEKDAYS = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
 

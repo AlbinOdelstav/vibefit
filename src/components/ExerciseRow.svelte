@@ -2,17 +2,22 @@
   import Icon from './ui/Icon.svelte';
   import type { Entry, Exercise } from '../lib/db/schema';
   import { exercisePath } from '../router.svelte';
-  import { formatDay, formatSet } from '../lib/i18n/sv';
+  import { formatDay, formatSet, formatTotals } from '../lib/i18n/sv';
 
   let { exercise, last }: { exercise: Exercise; last?: Entry } = $props();
-  const summary = $derived(last ? [formatDay(last.date), ...last.sets.map(formatSet)].join(' · ') : 'Inga pass än');
 </script>
 
 <a class="row" href="#{exercisePath(exercise.id)}">
-  <span class="main">
+  <div class="main">
     <span class="name">{exercise.name}</span>
-    <span class="sub num">{summary}</span>
-  </span>
+    <span class="sub">{last ? formatDay(last.date) : 'Inga pass än'}</span>
+    {#if last}
+      <ol class="sets sub num" role="list">
+        {#each last.sets as s, i (i)}<li>{formatSet(s)}</li>{/each}
+      </ol>
+      <span class="sub total num">{formatTotals(last.sets)}</span>
+    {/if}
+  </div>
   <Icon name="chevron" size={20} />
 </a>
 
@@ -40,10 +45,9 @@
   .sub {
     color: var(--text-2);
     font-size: var(--fs-sm);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  }
+  .total {
+    margin-top: var(--sp-1);
+    font-weight: var(--fw-medium);
   }
 </style>

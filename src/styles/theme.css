@@ -259,8 +259,8 @@ textarea {
 /* The sets of one entry, on history cards and in the previous-session block */
 .sets {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-4);
+  flex-direction: column;
+  gap: var(--sp-1);
   list-style: none;
   margin: var(--sp-1) 0 0;
   padding: 0;

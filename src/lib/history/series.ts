@@ -1,5 +1,7 @@
 import type { Entry } from '../db/schema';
 
+export type Metric = 'kg' | 'reps';
+
 export interface Point {
   id: string;
   date: string;
@@ -9,21 +11,22 @@ export interface Point {
   reps: number;
 }
 export interface Series {
-  metric: 'kg' | 'reps';
+  metric: Metric;
   /** oldest first */
   points: Point[];
   /** entries left out of the kg graph because they have no weight */
   omitted: number;
 }
 
-export function buildSeries(entries: Entry[]): Series {
+/** A kg graph needs two entries with weight; anything else is shown as total reps. */
+export function buildSeries(entries: Entry[], wanted: Metric = 'kg'): Series {
   const ordered = [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   const weighted: Point[] = [];
   for (const e of ordered) {
     const top = Math.max(0, ...e.sets.map((s) => s.weightKg ?? 0));
     if (top > 0) weighted.push({ id: e.id, date: e.date, value: top, reps: Math.max(...e.sets.filter((s) => s.weightKg === top).map((s) => s.reps)) });
   }
-  if (weighted.length >= 2) return { metric: 'kg', points: weighted, omitted: ordered.length - weighted.length };
+  if (wanted === 'kg' && weighted.length >= 2) return { metric: 'kg', points: weighted, omitted: ordered.length - weighted.length };
   return {
     metric: 'reps',
     points: ordered.map((e) => {
