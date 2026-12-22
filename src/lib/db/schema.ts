@@ -1,0 +1,75 @@
+import Dexie, { type DBCore, type EntityTable } from 'dexie';
+import { toPlain } from './plain';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  /** normalised name, unique: see nameKeyOf */
+  nameKey: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkSet {
+  reps: number;
+  /** absent = no weight */
+  weightKg?: number;
+}
+
+export interface Entry {
+  id: string;
+  exerciseId: string;
+  /** local calendar day, YYYY-MM-DD */
+  date: string;
+  sets: WorkSet[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Settings {
+  id: 'singleton';
+  lastBackupAt?: string;
+  schemaVersion: 1;
+}
+
+export class VibeFitDB extends Dexie {
+  exercises!: EntityTable<Exercise, 'id'>;
+  entries!: EntityTable<Entry, 'id'>;
+  settings!: EntityTable<Settings, 'id'>;
+
+  constructor(name = 'vibefit') {
+    super(name);
+    this.version(1).stores({
+      exercises: 'id, &nameKey',
+      entries: 'id, exerciseId, [exerciseId+date]',
+      settings: 'id',
+    });
+    // Last line of defence: IndexedDB cannot clone Svelte $state proxies (DataCloneError), so every
+    // written value is deep-copied to plain data first.
+    this.use({
+      stack: 'dbcore',
+      name: 'toPlain',
+      create: (down: DBCore): DBCore => ({
+        ...down,
+        table: (name) => {
+          const table = down.table(name);
+          return {
+            ...table,
+            mutate: (req) => {
+              if ((req.type === 'add' || req.type === 'put') && req.values) {
+                return table.mutate({ ...req, values: req.values.map(toPlain) });
+              }
+              return table.mutate(req);
+            },
+          };
+        },
+      }),
+    });
+  }
+}
+
+export const db = new VibeFitDB();
+
+export function newId(): string {
+  return crypto.randomUUID();
+}

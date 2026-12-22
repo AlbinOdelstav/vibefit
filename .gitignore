@@ -1,0 +1,33 @@
+node_modules/
+dist/
+.tmp/
+*.log
+.DS_Store
+
+# Secrets: never commit keys, local settings or environment files
+.env*
+*.p12
+*.jks
+*.keystore
+*.pem
+*.b64
+.claude/settings.local.json
+
+# Exported backups contain personal training data
+vibefit-*.json
+
+# Android build outputs and local configuration
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+android/captures/
+android/local.properties
+android/.idea/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+android/capacitor-cordova-android-plugins/
+*.apk
+*.aab

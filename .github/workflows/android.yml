@@ -1,0 +1,146 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.signing.outputs.signed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $VERSION in package.json."
+            exit 1
+          fi
+
+      # Signed APKs need both secrets. With neither, main still builds (unsigned, nothing uploaded)
+      # but a release tag fails. Debug-signed APKs are never published.
+      - name: Check signing secrets
+        id: signing
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASSWORD" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KS_B64" ] || [ -n "$KS_PASSWORD" ]; then
+            echo "::error::Set both ANDROID_KEYSTORE_B64 and KEYSTORE_PASSWORD, or neither (see README)."
+            exit 1
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "::error::A release needs the signing secrets (see README)."
+            exit 1
+          else
+            echo "::notice::No signing secrets: building unsigned, no APK is uploaded."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The ubuntu runner ships the Android SDK (ANDROID_HOME); use its sdkmanager directly.
+      - name: Install Android SDK packages
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          echo "Using $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          # Since API 37 platform packages carry a minor version (android-37.0).
+          "$SDKM" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      # A sync that changes committed files means something (such as live reload's cleartext
+      # setting) was committed by mistake.
+      - name: Check that the sync changed nothing
+        run: git diff --exit-code -- android/app/src/main
+
+      - name: Decode keystore
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          # runner.temp is not available in job-level env, so set the path here.
+          KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
+          echo "KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          printf '%s' "$KS_B64" | base64 --decode > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::ANDROID_KEYSTORE_B64 decoded to an empty file."
+            exit 1
+          fi
+
+      # Signed when KEYSTORE_PATH is set, unsigned otherwise.
+      - name: Build release APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+
+      - name: Verify signature
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)
+          "${BT}apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Rename APK
+        id: apk
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          NAME="vibefit-${VERSION}-${GITHUB_RUN_NUMBER}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.signing.outputs.signed == 'true'
+        with:
+          name: apk
+          path: ${{ steps.apk.outputs.name }}
+          retention-days: 14
+
+      - name: Remove keystore
+        if: always() && steps.signing.outputs.signed == 'true'
+        run: rm -f "$KEYSTORE_PATH"
+
+  release:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && needs.build.outputs.signed == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apk
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: '*.apk'
+          generate_release_notes: true

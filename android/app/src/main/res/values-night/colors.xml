@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vibefit_background">#1D1C1A</color>
+    <color name="colorPrimary">#B3ABFF</color>
+    <color name="colorPrimaryDark">#1D1C1A</color>
+    <color name="colorAccent">#B3ABFF</color>
+</resources>

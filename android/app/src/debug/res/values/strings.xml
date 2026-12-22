@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Debug build (se.albin.vibefit.debug): a separate app so it can sit next to the real one. -->
+<resources>
+    <string name="app_name">VibeFit Dev</string>
+    <string name="title_activity_main">VibeFit Dev</string>
+</resources>

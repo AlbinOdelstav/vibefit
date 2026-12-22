@@ -1,0 +1,270 @@
+@import '@fontsource-variable/literata/wght.css';
+@import '@fontsource-variable/literata/wght-italic.css';
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- Färger, ljust ---- */
+  --bg: #FAF8F3;
+  --surface: #F1EFE8;
+  --surface-2: #E8E5DB;
+  --hairline: #D3D1C7;
+  --ctrl-border: #85837A;
+  --text: #2C2C2A;
+  --text-2: #5F5E5A;
+  --text-3: #6E6D67;
+  --decor: #888780;
+  --accent: #4B3FB5;
+  --accent-pressed: #3B3192;
+  --accent-soft: #ECEAF7;
+  --primary: var(--accent);
+  --primary-pressed: var(--accent-pressed);
+  --on-primary: #FAF8F3;
+  --danger: #A3372E;
+  --danger-bg: #F6E7E4;
+  --success: #3B6B3A;
+  --success-bg: #E6EEE2;
+  --warn: #8A5A12;
+  --warn-bg: #F4EAD2;
+  --focus: var(--accent);
+  --scrim: rgb(44 44 42 / 0.45);
+  --shadow-sheet: 0 -8px 32px rgb(44 44 42 / 0.14);
+
+  /* ---- Typografi ---- */
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
+  --fs-caption: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-body: 1rem;
+  --fs-lead: 1.125rem;
+  --fs-title: 1.5rem;
+  --fs-sentence: 1.375rem;
+  --fs-headword: 2.25rem;
+  --fs-stat: 3rem;
+  --lh-tight: 1.2;
+  --lh-body: 1.5;
+  --lh-serif: 1.45;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --ls-label: 0.04em;
+
+  /* ---- Avstånd ---- */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --page-x: 1rem;
+  --tap: 3rem;
+  --tap-lg: 3.5rem;
+  --tabbar-h: 4rem;
+  --topbar-h: 3.5rem;
+  --content-max: 40rem;
+
+  /* Safe area: env() in modern WebView, Capacitor SystemBars (insetsHandling: css) and --sys-* as fallbacks */
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), var(--sys-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), var(--sys-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px), var(--sys-left, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px), var(--sys-right, 0px));
+
+  /* ---- Radier ---- */
+  --r-sm: 0.5rem;
+  --r-md: 0.75rem;
+  --r-lg: 1rem;
+  --r-pill: 999px;
+
+  /* ---- Rörelse ---- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-fast: 120ms;
+  --t-base: 200ms;
+  --t-slow: 320ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1D1C1A;
+    --surface: #282623;
+    --surface-2: #33312D;
+    --hairline: #3E3C37;
+    --ctrl-border: #77746C;
+    --text: #ECE9E1;
+    --text-2: #B4B2A8;
+    --text-3: #9A988E;
+    --decor: #77746C;
+    --accent: #B3ABFF;
+    --accent-pressed: #968CF0;
+    --accent-soft: #2C2940;
+    --on-primary: #1D1C1A;
+    --danger: #E58A80;
+    --danger-bg: #3A2522;
+    --success: #8DBF86;
+    --success-bg: #25301F;
+    --warn: #D9AE62;
+    --warn-bg: #352B16;
+    --scrim: rgb(0 0 0 / 0.6);
+    --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);
+  }
+  .serif,
+  .serif-text {
+    font-variation-settings: 'wght' 420;
+  }
+}
+
+@media (min-width: 600px) {
+  :root {
+    --page-x: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-base: 0ms;
+    --t-slow: 0ms;
+  }
+}
+
+/* ---- Bas ---- */
+html {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--fw-regular) var(--fs-body) / var(--lh-body) var(--font-ui);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  overscroll-behavior-y: none;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+.serif {
+  font-family: var(--font-serif);
+  line-height: var(--lh-serif);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+button {
+  font: inherit;
+  color: inherit;
+  min-height: var(--tap);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+button:disabled,
+button[aria-disabled='true'] {
+  cursor: default;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+/* ---- Hjälpklasser ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.label-caps {
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+}
+.muted {
+  color: var(--text-3);
+}
+.screen-title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-tight);
+  font-weight: var(--fw-medium);
+  outline: none;
+}
+.hairline {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: var(--sp-4) 0;
+}
+.section-title {
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+  margin: var(--sp-5) 0 var(--sp-2);
+}
+.prose-sm {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.textlink {
+  background: none;
+  border: 0;
+  padding: 0 var(--sp-2);
+  min-height: var(--tap);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.textlink:focus-visible {
+  text-decoration-thickness: 2px;
+}
+.fade-in {
+  animation: fade-in var(--t-base) var(--ease);
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    animation: none;
+  }
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+/* The sets of one entry, on history cards and in the previous-session block */
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  list-style: none;
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+}
+.sets li {
+  white-space: nowrap;
+}

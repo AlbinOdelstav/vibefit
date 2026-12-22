@@ -1,0 +1,77 @@
+apply plugin: 'com.android.application'
+
+// versionName comes from package.json.
+// versionCode must never go backwards, or Android refuses the update ("App not installed") and the only way
+// out is an uninstall, which deletes the app's data. In CI it is the build time in minutes since 1970
+// (about 30 million, far below the 2.1 billion limit): monotonic even if run numbers restart.
+// Local builds get 1 and are never meant to be installed over a CI build.
+def pkgVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def versionCodeValue = System.getenv('GITHUB_RUN_NUMBER') ? (System.currentTimeMillis().intdiv(60000L) as int) : 1
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+
+android {
+    namespace = "se.albin.vibefit"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "se.albin.vibefit"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode versionCodeValue
+        versionName pkgVersion
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            // Provided by CI (decoded from the ANDROID_KEYSTORE_B64 secret); absent for local/unsigned builds
+            def keystorePath = System.getenv('KEYSTORE_PATH')
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storeType 'pkcs12'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'vibefit'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        // Test app for live reload (npm run dev:phone). Own package name, so it installs next to the
+        // real app instead of over it: the real app is release-signed, and replacing it would need an
+        // uninstall, which deletes the training data. Name and icon label come from src/debug/res.
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-dev"
+        }
+        release {
+            if (System.getenv('KEYSTORE_PATH')) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

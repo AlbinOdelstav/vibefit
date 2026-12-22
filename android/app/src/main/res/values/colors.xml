@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vibefit_background">#FAF8F3</color>
+    <!-- Also provided by the capacitor-android library; defined here so the theme never depends on that. -->
+    <color name="colorPrimary">#4B3FB5</color>
+    <color name="colorPrimaryDark">#FAF8F3</color>
+    <color name="colorAccent">#4B3FB5</color>
+</resources>
