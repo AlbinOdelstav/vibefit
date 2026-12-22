@@ -39,10 +39,10 @@ jobs:
           if [ -n "$KS_B64" ] && [ -n "$KS_PASSWORD" ]; then
             echo "signed=true" >> "$GITHUB_OUTPUT"
           elif [ -n "$KS_B64" ] || [ -n "$KS_PASSWORD" ]; then
-            echo "::error::Set both ANDROID_KEYSTORE_B64 and KEYSTORE_PASSWORD, or neither (see README)."
+            echo "::error::Set both ANDROID_KEYSTORE_B64 and KEYSTORE_PASSWORD, or neither (see docs/development.md)."
             exit 1
           elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            echo "::error::A release needs the signing secrets (see README)."
+            echo "::error::A release needs the signing secrets (see docs/development.md)."
             exit 1
           else
             echo "::notice::No signing secrets: building unsigned, no APK is uploaded."

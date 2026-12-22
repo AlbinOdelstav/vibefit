@@ -19,7 +19,7 @@ const sep = process.platform === 'win32' ? ';' : ':';
 env[pathKey] = [join(env.JAVA_HOME, 'bin'), join(env.ANDROID_HOME, 'platform-tools'), env[pathKey]].join(sep);
 const adb = join(env.ANDROID_HOME, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
 if (!existsSync(adb)) {
-  console.error(`adb not found at ${adb}. Install platform-tools (see README, "Testa på telefonen").`);
+  console.error(`adb not found at ${adb}. Install platform-tools (see docs/development.md).`);
   process.exit(1);
 }
 

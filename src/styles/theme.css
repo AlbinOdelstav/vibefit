@@ -4,7 +4,7 @@
 :root {
   color-scheme: light dark;
 
-  /* ---- Färger, ljust ---- */
+  /* ---- Colours, light ---- */
   --bg: #FAF8F3;
   --surface: #F1EFE8;
   --surface-2: #E8E5DB;
@@ -30,7 +30,7 @@
   --scrim: rgb(44 44 42 / 0.45);
   --shadow-sheet: 0 -8px 32px rgb(44 44 42 / 0.14);
 
-  /* ---- Typografi ---- */
+  /* ---- Typography ---- */
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Literata Variable', Georgia, 'Times New Roman', serif;
   --fs-caption: 0.8125rem;
@@ -49,7 +49,7 @@
   --fw-semibold: 600;
   --ls-label: 0.04em;
 
-  /* ---- Avstånd ---- */
+  /* ---- Spacing ---- */
   --sp-1: 0.25rem;
   --sp-2: 0.5rem;
   --sp-3: 0.75rem;
@@ -70,13 +70,13 @@
   --safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px), var(--sys-left, 0px));
   --safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px), var(--sys-right, 0px));
 
-  /* ---- Radier ---- */
+  /* ---- Radii ---- */
   --r-sm: 0.5rem;
   --r-md: 0.75rem;
   --r-lg: 1rem;
   --r-pill: 999px;
 
-  /* ---- Rörelse ---- */
+  /* ---- Motion ---- */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --t-fast: 120ms;
   --t-base: 200ms;
@@ -127,7 +127,7 @@
   }
 }
 
-/* ---- Bas ---- */
+/* ---- Base ---- */
 html {
   background: var(--bg);
   color: var(--text);
@@ -178,7 +178,7 @@ textarea {
   font: inherit;
   color: inherit;
 }
-/* ---- Hjälpklasser ---- */
+/* ---- Utility classes ---- */
 .sr-only {
   position: absolute;
   width: 1px;
