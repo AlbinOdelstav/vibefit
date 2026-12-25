@@ -5,6 +5,7 @@ import { router } from '../../../src/router.svelte';
 import { db, type Exercise } from '../../../src/lib/db/schema';
 import { addExercise } from '../../../src/lib/db/exercises';
 import { saveEntry } from '../../../src/lib/db/entries';
+import { saveRun } from '../../../src/lib/db/runs';
 import { updateSettings } from '../../../src/lib/db/settings';
 import { handleBackPress } from '../../../src/lib/platform/backStack';
 import { pickTextFile, shareJsonFile } from '../../../src/lib/platform/files';
@@ -341,7 +342,7 @@ describe('import', () => {
     vi.mocked(shareJsonFile).mockResolvedValueOnce(result);
     await open('#/installningar');
     await click('Importera säkerhetskopia');
-    expect(text()).toContain('Filen innehåller 1 övning och 0 pass. Exporterad 1 dec 2026.');
+    expect(text()).toContain('Filen innehåller 1 övning, 0 pass och 0 löprundor. Exporterad 1 dec 2026.');
     expect(text()).toContain('Osparade pass försvinner.');
     await click('Ersätt allt');
     await settle(80);
@@ -413,6 +414,81 @@ describe('import', () => {
     await open('#/installningar');
     await click('Importera säkerhetskopia');
     expect(text()).toContain('Filen är för stor (över 20 MB). Inget ändrades.');
+  });
+});
+
+describe('running', () => {
+  const run = { date: '2026-12-20', distanceM: 5000, durationS: 1500 };
+
+  it('logs a run from the empty state, with the pace, once on a double tap', async () => {
+    await open('#/lopning');
+    expect(text()).toContain('Inga rundor än');
+    await click('Logga runda');
+    expect(router.current.name).toBe('logga-runda');
+    await close();
+    // Opened directly, since the router's popstate listener is not running in the tests.
+    history.replaceState({ d: 0 }, '', '#/lopning/logga');
+    await open('#/lopning/logga');
+    await type('Längd (km)', '5,25');
+    await type('Minuter', '28');
+    await type('Sekunder', '53');
+    expect(text()).toContain('5:30 min/km');
+    button('Spara runda').click();
+    button('Spara runda').click();
+    await settle(80);
+    expect(router.current.name).toBe('lopning');
+    expect(await db.runs.toArray()).toMatchObject([{ date: '2026-12-22', distanceM: 5250, durationS: 1733 }]);
+    expect(text()).toContain('5,25 km · 28:53');
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('explains what is missing, and offers the draft again', async () => {
+    await open('#/lopning/logga');
+    await type('Längd (km)', '5');
+    await click('Spara runda');
+    expect(text()).toContain('Fyll i tiden.');
+    expect(await db.runs.count()).toBe(0);
+    await close();
+    await open('#/lopning');
+    expect(text()).toContain('Du har en osparad runda.');
+    await click('Fortsätt');
+    expect(input('Längd (km)').value).toBe('5');
+  });
+
+  it('edits and deletes a run', async () => {
+    const { id } = await saveRun({ ...run, durationS: 3725 });
+    await open(`#/runda/${id}`);
+    expect(['Längd (km)', 'Timmar', 'Minuter', 'Sekunder'].map((l) => input(l).value)).toEqual(['5', '1', '2', '05']);
+    expect(localStorage.length).toBe(0);
+    await type('Längd (km)', '10');
+    await click('Spara ändringar');
+    expect(await db.runs.toArray()).toMatchObject([{ id, distanceM: 10000, durationS: 3725 }]);
+    await close();
+    await open(`#/runda/${id}`);
+    await click('Ta bort rundan');
+    await click('Ta bort');
+    expect(await db.runs.count()).toBe(0);
+  });
+
+  it('switches the graph between distance and time', async () => {
+    await saveRun(run);
+    await saveRun({ date: '2026-12-21', distanceM: 8000, durationS: 2700 });
+    await open('#/lopning');
+    expect(document.querySelector('desc')!.textContent).toContain('Först 5 km, senast 8 km');
+    await click('Tid');
+    expect(document.querySelector('desc')!.textContent).toContain('Först 25:00, senast 45:00');
+  });
+
+  it('makes a safety copy before an import when there are only runs', async () => {
+    await saveRun(run);
+    vi.mocked(pickTextFile).mockResolvedValue(JSON.stringify(await buildBackup(new Date(2026, 11, 1))));
+    vi.mocked(shareJsonFile).mockResolvedValueOnce('cancelled');
+    await open('#/installningar');
+    await click('Importera säkerhetskopia');
+    await click('Ersätt allt');
+    await settle(80);
+    expect(shareJsonFile).toHaveBeenCalled();
+    expect(await db.runs.count()).toBe(1);
   });
 });
 

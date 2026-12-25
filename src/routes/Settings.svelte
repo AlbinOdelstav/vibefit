@@ -85,7 +85,7 @@
               : 'Filen är skadad och kunde inte läsas.') + ' Inget ändrades.';
         return;
       }
-      pending = { backup: res.backup, hasData: (await db.exercises.count()) > 0, drafts: hasDrafts() };
+      pending = { backup: res.backup, hasData: await hasData(), drafts: hasDrafts() };
       confirmOpen = true;
     } catch (e) {
       console.error(e);
@@ -98,6 +98,10 @@
     }
   }
 
+  const hasData = async (): Promise<boolean> => (await db.exercises.count()) + (await db.runs.count()) > 0;
+  const summary = ({ exercises, entries, runs }: Backup['counts']): string =>
+    `${exercises} ${plural(exercises, 'övning', 'övningar')}, ${entries} pass och ${runs} ${plural(runs, 'löprunda', 'löprundor')}`;
+
   const ABORTED = 'Återställningen avbröts. Inget ändrades.';
 
   async function confirmRestore(): Promise<void> {
@@ -108,7 +112,7 @@
     pending = undefined;
     try {
       // Checked again here: data may have been added while the question was open.
-      if ((await db.exercises.count()) > 0) {
+      if (await hasData()) {
         const r = await exportBackup(now(), 'vibefit-safety', false);
         if (r === 'cancelled') {
           importError = `Ingen säkerhetskopia av nuvarande data sparades. ${ABORTED}`;
@@ -135,8 +139,7 @@
     try {
       await replaceAll(backup);
       clearAllDrafts();
-      const { exercises, entries } = backup.counts;
-      toasts.show({ text: `Allt återställt. ${exercises} ${plural(exercises, 'övning', 'övningar')} och ${entries} pass.` });
+      toasts.show({ text: `Allt återställt. ${summary(backup.counts)}.` });
       navigate('/', { replace: true });
     } catch (e) {
       console.error(e);
@@ -196,7 +199,7 @@
 
 <Sheet bind:open={confirmOpen} title="Ersätta all data?" onclose={() => (pending = undefined)}>
   {#if pending}
-    <p>Filen innehåller {pending.backup.counts.exercises} {plural(pending.backup.counts.exercises, 'övning', 'övningar')} och {pending.backup.counts.entries} pass. Exporterad {formatFull(new Date(pending.backup.exportedAt))}.</p>
+    <p>Filen innehåller {summary(pending.backup.counts)}. Exporterad {formatFull(new Date(pending.backup.exportedAt))}.</p>
     <p class="warn">
       Allt som finns i appen nu ersätts.{pending.hasData ? ' En säkerhetskopia av nuvarande data skapas först.' : ''}{pending.drafts ? ' Osparade pass försvinner.' : ''}
     </p>

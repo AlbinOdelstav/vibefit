@@ -1,10 +1,12 @@
 import * as v from 'valibot';
-import type { Entry, Exercise } from '../db/schema';
+import type { Entry, Exercise, Run } from '../db/schema';
 import { cleanName, NAME_MAX, nameKeyOf } from '../db/exercises';
 import { isValidDay, isValidSet, MAX_SETS } from '../log/validate';
+import { isValidDistance, isValidDuration } from '../run/validate';
 
 export const BACKUP_FORMAT = 'vibefit-backup';
-export const BACKUP_VERSION = 1;
+/** 2 added runs; version 1 files can still be imported. */
+export const BACKUP_VERSION = 2;
 
 // Size caps keep a hostile or broken file from exhausting memory; they are far above realistic use.
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(200));
@@ -39,25 +41,42 @@ const entrySchema = v.strictObject({
   updatedAt: iso,
 });
 
-const backupSchema = v.strictObject({
-  format: v.literal(BACKUP_FORMAT),
-  version: v.literal(BACKUP_VERSION),
-  exportedAt: iso,
-  appVersion: v.pipe(v.string(), v.maxLength(100)),
-  counts: v.strictObject({ exercises: nonNeg, entries: nonNeg }),
-  data: v.strictObject({
-    exercises: v.pipe(v.array(exerciseSchema), v.maxLength(10_000)),
-    entries: v.pipe(v.array(entrySchema), v.maxLength(200_000)),
-  }),
+const runSchema = v.strictObject({
+  id,
+  date: v.pipe(v.string(), v.check(isValidDay)),
+  distanceM: v.pipe(v.number(), v.check(isValidDistance)),
+  durationS: v.pipe(v.number(), v.check(isValidDuration)),
+  createdAt: iso,
+  updatedAt: iso,
 });
+
+const head = { format: v.literal(BACKUP_FORMAT), exportedAt: iso, appVersion: v.pipe(v.string(), v.maxLength(100)) };
+const counts = { exercises: nonNeg, entries: nonNeg };
+const data = {
+  exercises: v.pipe(v.array(exerciseSchema), v.maxLength(10_000)),
+  entries: v.pipe(v.array(entrySchema), v.maxLength(200_000)),
+};
+
+const backupSchema = v.strictObject({
+  ...head,
+  version: v.literal(BACKUP_VERSION),
+  counts: v.strictObject({ ...counts, runs: nonNeg }),
+  data: v.strictObject({ ...data, runs: v.pipe(v.array(runSchema), v.maxLength(200_000)) }),
+});
+
+/** Files from before running existed, read as a current backup without runs. */
+const backupV1Schema = v.pipe(
+  v.strictObject({ ...head, version: v.literal(1), counts: v.strictObject(counts), data: v.strictObject(data) }),
+  v.transform((b) => ({ ...b, version: BACKUP_VERSION, counts: { ...b.counts, runs: 0 }, data: { ...b.data, runs: [] } })),
+);
 
 export interface Backup {
   format: typeof BACKUP_FORMAT;
   version: typeof BACKUP_VERSION;
   exportedAt: string;
   appVersion: string;
-  counts: { exercises: number; entries: number };
-  data: { exercises: Exercise[]; entries: Entry[] };
+  counts: { exercises: number; entries: number; runs: number };
+  data: { exercises: Exercise[]; entries: Entry[]; runs: Run[] };
 }
 
 export type BackupParseResult = { ok: true; backup: Backup } | { ok: false; reason: 'notBackup' | 'corrupt' | 'newer' };
@@ -75,7 +94,7 @@ export function parseBackup(text: string): BackupParseResult {
   }
   const version = (raw as { version?: unknown }).version;
   if (typeof version === 'number' && version > BACKUP_VERSION) return { ok: false, reason: 'newer' };
-  const res = v.safeParse(backupSchema, raw);
+  const res = v.safeParse(version === 1 ? backupV1Schema : backupSchema, raw);
   if (!res.success || !consistent(res.output as Backup)) return { ok: false, reason: 'corrupt' };
   return { ok: true, backup: res.output as Backup };
 }
@@ -85,10 +104,10 @@ function unique(items: string[]): boolean {
 }
 
 function consistent(b: Backup): boolean {
-  const { exercises, entries } = b.data;
-  if (b.counts.exercises !== exercises.length || b.counts.entries !== entries.length) return false;
+  const { exercises, entries, runs } = b.data;
+  if (b.counts.exercises !== exercises.length || b.counts.entries !== entries.length || b.counts.runs !== runs.length) return false;
   const ids = exercises.map((e) => e.id);
-  if (!unique(ids) || !unique(exercises.map((e) => e.nameKey)) || !unique(entries.map((e) => e.id))) return false;
+  if (!unique(ids) || !unique(exercises.map((e) => e.nameKey)) || !unique(entries.map((e) => e.id)) || !unique(runs.map((r) => r.id))) return false;
   const known = new Set(ids);
   return entries.every((e) => known.has(e.exerciseId));
 }

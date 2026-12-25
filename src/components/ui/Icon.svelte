@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = 'back' | 'close' | 'chevron' | 'plus' | 'trash' | 'pencil' | 'warn' | 'info' | 'more' | 'dumbbell';
+  export type IconName = 'back' | 'close' | 'chevron' | 'plus' | 'trash' | 'pencil' | 'warn' | 'info' | 'more' | 'dumbbell' | 'run';
 </script>
 
 <script lang="ts">
@@ -22,6 +22,7 @@
     warn: 'M12 4 3 20h18L12 4Zm0 6v5m0 3h.01',
     info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8h.01',
     dumbbell: 'M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11',
+    run: 'M16 3a1.75 1.75 0 1 0 0 3.5A1.75 1.75 0 0 0 16 3ZM13.5 8.5 10.5 14l4 2.5-1 5M10.5 14l-2 3.5h-4M6.5 11.5 9 8l4.5.5 2.5 3h3',
   };
 </script>
 

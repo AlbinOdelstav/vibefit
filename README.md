@@ -1,7 +1,8 @@
 # VibeFit
 
 A small, personal gym log for Android. Add your own exercises, log sets with individual reps and optional weight,
-and see how you improve over time in a list and a graph. The app itself is in Swedish.
+and see how you improve over time in a list and a graph. Runs are logged by distance and time, with the pace worked out
+for you. The app itself is in Swedish.
 
 All data stays on the phone: no account, no server, and Android's cloud backup is turned off. Export a backup now and
 then under **Mer > Exportera säkerhetskopia**. Importing a backup replaces everything in the app.

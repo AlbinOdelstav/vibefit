@@ -3,7 +3,7 @@ import { addDays, localDay, now } from '../time/clock';
 
 /** Shared Swedish strings and formatting. Screen copy lives in the components. */
 export const sv = {
-  tabs: { ovningar: 'Övningar', mer: 'Mer' },
+  tabs: { ovningar: 'Övningar', lopning: 'Löpning', mer: 'Mer' },
   validation: {
     repsEmpty: 'fyll i antal reps.',
     repsRange: 'reps ska vara ett heltal mellan 1 och 999.',
@@ -11,6 +11,13 @@ export const sv = {
     weightDecimals: 'ange högst två decimaler.',
     weightMax: 'vikten får vara högst 1000 kg.',
     date: 'Välj ett datum.',
+    distanceEmpty: 'Fyll i längden.',
+    distanceNumber: 'Längden ska vara ett tal, till exempel 5,25.',
+    distanceDecimals: 'Ange högst två decimaler.',
+    distanceRange: 'Längden ska vara mellan 0,01 och 1000 km.',
+    timeEmpty: 'Fyll i tiden.',
+    timeNumber: 'Tiden ska anges i heltal.',
+    timeSeconds: 'Sekunderna får vara högst 59.',
     setPrefix: (n: number, message: string): string => `Set ${n}: ${message}`,
     tooManySets: 'Passet har för många set.',
   },
@@ -37,6 +44,26 @@ export function formatTotals(sets: WorkSet[]): string {
   // Thousands are split with a no-break space, so the number never wraps.
   const volume = formatNumber(kg).replace(/\B(?=(\d{3})+(?!\d))(?<!,\d*)/g, '\u00a0');
   return `Totalt ${sets.length} set · ${reps} reps${kg > 0 ? ` · ${volume} kg` : ''}`;
+}
+
+const two = (n: number): string => String(n).padStart(2, '0');
+
+/** "32:05", or "1:02:05" from one hour. */
+export function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = two(seconds % 60);
+  return h ? `${h}:${two(m)}:${s}` : `${m}:${s}`;
+}
+
+/** "5,25 km" */
+export function formatDistance(metres: number): string {
+  return `${formatNumber(metres / 1000)} km`;
+}
+
+/** "5:30 min/km" */
+export function formatPace(metres: number, seconds: number): string {
+  return `${formatDuration(Math.round(seconds / (metres / 1000)))} min/km`;
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];

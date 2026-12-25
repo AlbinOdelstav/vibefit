@@ -26,6 +26,18 @@ export interface Entry {
   updatedAt: string;
 }
 
+export interface Run {
+  id: string;
+  /** local calendar day, YYYY-MM-DD */
+  date: string;
+  /** whole metres */
+  distanceM: number;
+  /** whole seconds */
+  durationS: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Settings {
   id: 'singleton';
   lastBackupAt?: string;
@@ -35,6 +47,7 @@ export interface Settings {
 export class VibeFitDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>;
   entries!: EntityTable<Entry, 'id'>;
+  runs!: EntityTable<Run, 'id'>;
   settings!: EntityTable<Settings, 'id'>;
 
   constructor(name = 'vibefit') {
@@ -44,6 +57,8 @@ export class VibeFitDB extends Dexie {
       entries: 'id, exerciseId, [exerciseId+date]',
       settings: 'id',
     });
+    // Tables that are not listed are kept as they are.
+    this.version(2).stores({ runs: 'id' });
     // Last line of defence: IndexedDB cannot clone Svelte $state proxies (DataCloneError), so every
     // written value is deep-copied to plain data first.
     this.use({

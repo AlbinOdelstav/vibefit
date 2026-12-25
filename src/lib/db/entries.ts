@@ -11,7 +11,7 @@ export interface EntryInput {
 }
 
 /** Date descending, then createdAt descending. */
-export function newestFirst(a: Entry, b: Entry): number {
+export function newestFirst<T extends { date: string; createdAt: string }>(a: T, b: T): number {
   return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 }
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../../src/lib/db/schema';
 import { addExercise } from '../../../src/lib/db/exercises';
 import { saveEntry } from '../../../src/lib/db/entries';
+import { saveRun } from '../../../src/lib/db/runs';
 import { getSettings } from '../../../src/lib/db/settings';
 import { buildBackup } from '../../../src/lib/backup/export';
 import { parseBackup, type Backup } from '../../../src/lib/backup/format';
@@ -20,8 +21,9 @@ async function seed(): Promise<void> {
   if (!a.ok || !b.ok) throw new Error('seed');
   await saveEntry({ exerciseId: a.exercise.id, date: '2026-12-20', sets: [{ reps: 8, weightKg: 52.5 }, { reps: 6, weightKg: 55 }] });
   await saveEntry({ exerciseId: b.exercise.id, date: '2026-12-21', sets: [{ reps: 20 }] });
+  await saveRun({ date: '2026-12-21', distanceM: 5250, durationS: 1733 });
 }
-const dump = async () => ({ exercises: await db.exercises.toArray(), entries: await db.entries.toArray() });
+const dump = async () => ({ exercises: await db.exercises.toArray(), entries: await db.entries.toArray(), runs: await db.runs.toArray() });
 
 beforeEach(async () => {
   await resetDb();
@@ -42,6 +44,14 @@ describe('backup', () => {
     expect(await dump()).toStrictEqual(before);
   });
 
+  it('reads a version 1 file, from before runs existed', async () => {
+    await seed();
+    const { runs: _, ...v1 } = await dump();
+    const backup = await buildBackup(NOW);
+    const res = parseBackup(JSON.stringify({ ...backup, version: 1, counts: { exercises: 2, entries: 2 }, data: v1 }));
+    expect(res).toEqual({ ok: true, backup: { ...backup, counts: { exercises: 2, entries: 2, runs: 0 }, data: { ...v1, runs: [] } } });
+  });
+
   it('replaces what was there instead of merging', async () => {
     await seed();
     const backup = await buildBackup(NOW);
@@ -52,7 +62,7 @@ describe('backup', () => {
 
   const invalid: [string, (b: any) => void, string?][] = [
     ['another format', (b) => (b.format = 'annan-backup'), 'notBackup'],
-    ['a newer version', (b) => (b.version = 2), 'newer'],
+    ['a newer version', (b) => (b.version = 3), 'newer'],
     ['wrong counts', (b) => (b.counts.entries += 1)],
     ['an unknown key', (b) => (b.data.exercises[0].extra = 1)],
     ['a duplicate exercise id', (b) => (b.data.exercises[1].id = b.data.exercises[0].id)],
@@ -71,6 +81,10 @@ describe('backup', () => {
     ['a dangling reference', (b) => (b.data.entries[0].exerciseId = 'nope')],
     ['a bad timestamp', (b) => (b.data.entries[0].createdAt = 'i går')],
     ['a missing table', (b) => delete b.data.entries],
+    ['missing runs', (b) => delete b.data.runs],
+    ['a run without distance', (b) => (b.data.runs[0].distanceM = 0)],
+    ['a run with a broken time', (b) => (b.data.runs[0].durationS = 1.5)],
+    ['a duplicate run id', (b) => (b.data.runs.push(b.data.runs[0]), b.counts.runs++)],
   ];
 
   it.each(invalid)('rejects %s without touching the data', async (_name, breakIt, reason = 'corrupt') => {
@@ -93,7 +107,7 @@ describe('backup', () => {
     const before = await dump();
     const backup = await buildBackup(NOW);
     // Valid exercises are written first; the duplicate entry then fails the whole transaction.
-    const broken: Backup = { ...backup, data: { exercises: [backup.data.exercises[0]], entries: [backup.data.entries[0], backup.data.entries[0]] } };
+    const broken: Backup = { ...backup, data: { exercises: [backup.data.exercises[0]], entries: [backup.data.entries[0], backup.data.entries[0]], runs: [] } };
     await expect(replaceAll(broken)).rejects.toThrow();
     expect(await dump()).toStrictEqual(before);
   });

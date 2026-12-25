@@ -1,5 +1,6 @@
 import { db } from '../db/schema';
 import { clearDraft, listDrafts, loadDraft, saveDraft } from '../platform/draft';
+import { clearRunDrafts, hasRunDrafts } from '../run/draft';
 import { MAX_SETS, type LogForm, type SetRowData } from './validate';
 
 export interface LogDraft extends LogForm {
@@ -42,9 +43,10 @@ function logDrafts(): { key: string; draft: LogDraft | undefined }[] {
     .map(({ key, value }) => ({ key, draft: asDraft(value) }));
 }
 
-export const hasDrafts = (): boolean => logDrafts().length > 0;
+export const hasDrafts = (): boolean => logDrafts().length > 0 || hasRunDrafts();
 
 export function clearAllDrafts(): void {
+  clearRunDrafts();
   for (const { key } of logDrafts()) clearDraft(key);
 }
 

@@ -2,11 +2,12 @@
   import Icon, { type IconName } from '../ui/Icon.svelte';
   import { sv } from '../../lib/i18n/sv';
 
-  type Tab = 'ovningar' | 'mer';
+  type Tab = 'ovningar' | 'lopning' | 'mer';
   let { active }: { active: Tab } = $props();
 
   const tabs: { id: Tab; href: string; label: string; icon: IconName }[] = [
     { id: 'ovningar', href: '#/', label: sv.tabs.ovningar, icon: 'dumbbell' },
+    { id: 'lopning', href: '#/lopning', label: sv.tabs.lopning, icon: 'run' },
     { id: 'mer', href: '#/installningar', label: sv.tabs.mer, icon: 'more' },
   ];
 
