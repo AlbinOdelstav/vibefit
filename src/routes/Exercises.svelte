@@ -13,6 +13,7 @@
   import { sortByName } from '../lib/db/exercises';
   import { newestFirst } from '../lib/db/entries';
   import { newKey, pruneDrafts, type StoredDraft } from '../lib/log/draft';
+  import { loadExpanded, saveExpanded } from '../lib/state/expanded';
   import { isValidDay } from '../lib/log/validate';
   import { entryPath, exercisePath, logPath, navigate } from '../router.svelte';
   import { formatDay } from '../lib/i18n/sv';
@@ -24,6 +25,14 @@
   let failed = $state(false);
   let slow = $state(false);
   let sheetOpen = $state(false);
+  let expanded = $state.raw(loadExpanded());
+
+  function toggle(id: string): void {
+    const next = new Set(expanded);
+    if (!next.delete(id)) next.add(id);
+    expanded = next;
+    saveExpanded(next);
+  }
 
   async function load(): Promise<void> {
     const t = setTimeout(() => (slow = true), 150);
@@ -80,7 +89,7 @@
       />
     {:else}
       <div class="list">
-        {#each exercises as e (e.id)}<ExerciseRow exercise={e} last={last.get(e.id)} />{/each}
+        {#each exercises as e (e.id)}<ExerciseRow exercise={e} last={last.get(e.id)} open={expanded.has(e.id)} ontoggle={() => toggle(e.id)} />{/each}
       </div>
     {/if}
   {/if}

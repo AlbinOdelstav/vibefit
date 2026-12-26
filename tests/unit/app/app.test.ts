@@ -139,7 +139,33 @@ describe('exercises', () => {
     expect(cards[1]).toMatch(/Totalt 1 set · 20 reps$/);
     await close();
     await open('#/');
+    await click('Senaste passet, Bänkpress');
     expect(text()).toContain('Totalt 2 set · 14 reps · 685 kg');
+  });
+
+  it('shows only names until an exercise is opened, and remembers which are open', async () => {
+    const { id } = await exercise();
+    await exercise('Knäböj');
+    await saveEntry({ exerciseId: id, date: '2026-12-22', sets: [{ reps: 8, weightKg: 50 }] });
+    const row = (): HTMLButtonElement => button('Senaste passet, Bänkpress');
+    const link = (): HTMLAnchorElement => document.querySelector(`a[href="#/ovning/${id}"]`)!;
+    await open('#/');
+    expect(link().textContent!.trim()).toBe('Bänkpress');
+    expect(row().getAttribute('aria-expanded')).toBe('false');
+    expect(() => button('Senaste passet, Knäböj')).toThrow();
+    await click('Senaste passet, Bänkpress');
+    expect(router.current.name).toBe('ovningar');
+    expect(row().getAttribute('aria-expanded')).toBe('true');
+    expect(link().textContent).toContain('50 kg × 8');
+    await close();
+    await open('#/');
+    expect(link().textContent).toContain('50 kg × 8');
+    await click('Senaste passet, Bänkpress');
+    expect(row().getAttribute('aria-expanded')).toBe('false');
+    await close();
+    localStorage.setItem('expanded-exercises', '{not json');
+    await open('#/');
+    expect(link().textContent!.trim()).toBe('Bänkpress');
   });
 
   it('switches the graph between weight and reps and remembers the choice', async () => {
@@ -561,6 +587,7 @@ describe('coming back to the app', () => {
     const { id } = await exercise();
     await saveEntry({ exerciseId: id, date: '2026-12-22', sets: [{ reps: 5 }] });
     await open(where ? `#/ovning/${id}` : '#/');
+    if (!where) await click('Senaste passet, Bänkpress');
     expect(text()).toContain('I dag');
     await nextDay();
     expect(text()).toContain('I går');
