@@ -1,12 +1,13 @@
 import * as v from 'valibot';
 import type { Entry, Exercise, Run } from '../db/schema';
 import { cleanName, NAME_MAX, nameKeyOf } from '../db/exercises';
+import { MUSCLES } from '../muscles/muscles';
 import { isValidDay, isValidSet, MAX_SETS } from '../log/validate';
 import { isValidDistance, isValidDuration } from '../run/validate';
 
 export const BACKUP_FORMAT = 'vibefit-backup';
-/** 2 added runs; version 1 files can still be imported. */
-export const BACKUP_VERSION = 2;
+/** 2 added runs, 3 added the muscles of an exercise; older files can still be imported. */
+export const BACKUP_VERSION = 3;
 
 // Size caps keep a hostile or broken file from exhausting memory; they are far above realistic use.
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(200));
@@ -24,6 +25,7 @@ const exerciseSchema = v.pipe(
     id,
     name: v.pipe(v.string(), v.minLength(1), v.maxLength(NAME_MAX)),
     nameKey: v.string(),
+    muscles: v.optional(v.pipe(v.array(v.picklist(MUSCLES)), v.check((m) => unique(m)))),
     createdAt: iso,
     updatedAt: iso,
   }),
@@ -57,12 +59,18 @@ const data = {
   entries: v.pipe(v.array(entrySchema), v.maxLength(200_000)),
 };
 
-const backupSchema = v.strictObject({
+const withRuns = {
   ...head,
-  version: v.literal(BACKUP_VERSION),
   counts: v.strictObject({ ...counts, runs: nonNeg }),
   data: v.strictObject({ ...data, runs: v.pipe(v.array(runSchema), v.maxLength(200_000)) }),
-});
+};
+const backupSchema = v.strictObject({ ...withRuns, version: v.literal(BACKUP_VERSION) });
+
+/** Files from before muscles could be chosen: the same, without any choices. */
+const backupV2Schema = v.pipe(
+  v.strictObject({ ...withRuns, version: v.literal(2) }),
+  v.transform((b) => ({ ...b, version: BACKUP_VERSION })),
+);
 
 /** Files from before running existed, read as a current backup without runs. */
 const backupV1Schema = v.pipe(
@@ -94,7 +102,7 @@ export function parseBackup(text: string): BackupParseResult {
   }
   const version = (raw as { version?: unknown }).version;
   if (typeof version === 'number' && version > BACKUP_VERSION) return { ok: false, reason: 'newer' };
-  const res = v.safeParse(version === 1 ? backupV1Schema : backupSchema, raw);
+  const res = v.safeParse(version === 1 ? backupV1Schema : version === 2 ? backupV2Schema : backupSchema, raw);
   if (!res.success || !consistent(res.output as Backup)) return { ok: false, reason: 'corrupt' };
   return { ok: true, backup: res.output as Backup };
 }

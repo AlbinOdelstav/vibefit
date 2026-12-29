@@ -77,7 +77,7 @@
 <Screen padTop={false}>
   <TopBar onBack={() => leaveTo('/')}>
     {#snippet actions()}
-      {#if exercise && !failed}<IconButton label="Byt namn eller ta bort" icon="pencil" onclick={() => (editOpen = true)} />{/if}
+      {#if exercise && !failed}<IconButton label="Ändra eller ta bort" icon="pencil" onclick={() => (editOpen = true)} />{/if}
     {/snippet}
   </TopBar>
 

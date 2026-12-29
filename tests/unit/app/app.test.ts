@@ -104,12 +104,12 @@ describe('exercises', () => {
     const { id } = await exercise();
     await saveEntry({ exerciseId: id, date: '2026-12-20', sets: [{ reps: 5 }] });
     await open(`#/ovning/${id}`);
-    await click('Byt namn eller ta bort');
+    await click('Ändra eller ta bort');
     await click('Ta bort övningen');
     expect(text()).toContain('”Bänkpress” och 1 loggat pass tas bort.');
     await click('Avbryt');
     expect(await db.entries.count()).toBe(1);
-    await click('Byt namn eller ta bort');
+    await click('Ändra eller ta bort');
     await click('Ta bort övningen');
     await click('Ta bort');
     expect(await db.exercises.count()).toBe(0);
@@ -474,6 +474,31 @@ describe('days', () => {
     expect(read(0)).toContain('50 kg × 8');
   });
 
+  it('shows trained and untrained muscles, and lets unknown exercises be set', async () => {
+    const odd = await exercise('Maskin 7');
+    await saveEntry({ exerciseId: (await exercise()).id, date: '2026-12-22', sets: [{ reps: 8 }] });
+    await saveEntry({ exerciseId: odd.id, date: '2026-12-22', sets: [{ reps: 8 }] });
+    localStorage.setItem('expanded-days', '["2026-12-22"]');
+    await open('#/pass');
+    const on = (): string[] => [...new Set([...document.querySelectorAll('svg .on')].map((x) => x.getAttribute('data-muscle')!))].sort();
+    expect(on()).toEqual(['chest', 'shoulders', 'triceps']);
+    expect(text()).toContain('Tränat Axlar, bröst, triceps');
+    expect(text()).toContain('Inte tränat Kappmuskel, rygg,');
+    [...document.querySelectorAll('a')].find((a) => a.textContent!.includes('Välj muskler för Maskin 7'))!.click();
+    await settle();
+    await click('Ändra eller ta bort');
+    expect(text()).toContain('Inga valda');
+    [...document.querySelectorAll<HTMLButtonElement>('.muscles')][0].click();
+    await settle();
+    await click('Vader');
+    await click('Spara');
+    expect((await db.exercises.get(odd.id))?.muscles).toEqual(['calves']);
+    await close();
+    await open('#/pass');
+    expect(on()).toEqual(['calves', 'chest', 'shoulders', 'triceps']);
+    expect(text()).not.toContain('Välj muskler för');
+  });
+
   it('explains the empty list', async () => {
     await open('#/pass');
     expect(text()).toContain('Allt du loggar samma dag samlas här som ett pass.');
@@ -591,7 +616,7 @@ describe('coming back to the app', () => {
   it('keeps a half-typed rename', async () => {
     const { id } = await exercise();
     await open(`#/ovning/${id}`);
-    await click('Byt namn eller ta bort');
+    await click('Ändra eller ta bort');
     await type('Namn', 'Lutande bänk');
     await nextDay();
     expect(input('Namn').value).toBe('Lutande bänk');
@@ -676,7 +701,7 @@ describe('failures and undo', () => {
     // The home screen also prunes orphaned drafts; make its read fail so only the delete can have done it.
     const read = vi.spyOn(db.exercises, 'toArray').mockRejectedValueOnce(new Error('no read'));
     vi.spyOn(console, 'error').mockImplementationOnce(() => {});
-    await click('Byt namn eller ta bort');
+    await click('Ändra eller ta bort');
     await click('Ta bort övningen');
     await click('Ta bort');
     expect(text()).toContain('Kunde inte läsa övningarna');

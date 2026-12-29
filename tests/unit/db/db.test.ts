@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, type Exercise } from '../../../src/lib/db/schema';
-import { addExercise, deleteExercise, renameExercise, sortByName } from '../../../src/lib/db/exercises';
+import { addExercise, deleteExercise, sortByName, updateExercise } from '../../../src/lib/db/exercises';
 import { deleteEntry, listEntries, previousEntry, saveEntry } from '../../../src/lib/db/entries';
 import { freezeClock, resetDb } from '../helpers';
 
@@ -35,10 +35,17 @@ describe('exercises', () => {
     const a = await exercise('marklyft');
     await exercise('Rodd');
     await saveEntry({ exerciseId: a.id, date: '2026-12-22', sets: [{ reps: 5 }] });
-    expect((await renameExercise(a.id, 'Marklyft')).ok).toBe(true);
-    expect(await renameExercise(a.id, ' rodd ')).toEqual({ ok: false, reason: 'duplicate' });
+    expect((await updateExercise(a.id, 'Marklyft')).ok).toBe(true);
+    expect(await updateExercise(a.id, ' rodd ')).toEqual({ ok: false, reason: 'duplicate' });
     expect((await db.exercises.get(a.id))?.name).toBe('Marklyft');
     expect(await listEntries(a.id)).toHaveLength(1);
+  });
+  it('keeps chosen muscles through a rename, and stores none unless chosen', async () => {
+    const a = await exercise('Bänkpress');
+    expect('muscles' in a).toBe(false);
+    await updateExercise(a.id, 'Bänkpress', ['triceps', 'chest', 'chest']);
+    await updateExercise(a.id, 'Bänk');
+    expect(await db.exercises.get(a.id)).toMatchObject({ name: 'Bänk', muscles: ['chest', 'triceps'] });
   });
   it('deletes the entries with the exercise, and no others', async () => {
     const a = await exercise('A');

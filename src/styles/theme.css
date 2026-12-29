@@ -14,6 +14,7 @@
   --text-2: #5F5E5A;
   --text-3: #6E6D67;
   --decor: #888780;
+  --muscle-off: #C9C6BA;
   --accent: #4B3FB5;
   --accent-pressed: #3B3192;
   --accent-soft: #ECEAF7;
@@ -94,6 +95,7 @@
     --text-2: #B4B2A8;
     --text-3: #9A988E;
     --decor: #77746C;
+    --muscle-off: #4F4C46;
     --accent: #B3ABFF;
     --accent-pressed: #968CF0;
     --accent-soft: #2C2940;

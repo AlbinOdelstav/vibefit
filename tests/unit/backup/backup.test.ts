@@ -16,7 +16,7 @@ vi.mock('../../../src/lib/platform/files', () => ({ shareJsonFile: vi.fn(), pick
 const NOW = new Date(2026, 11, 22, 18, 0);
 
 async function seed(): Promise<void> {
-  const a = await addExercise('Bänkpress');
+  const a = await addExercise('Bänkpress', ['chest']);
   const b = await addExercise('Armhävningar');
   if (!a.ok || !b.ok) throw new Error('seed');
   await saveEntry({ exerciseId: a.exercise.id, date: '2026-12-20', sets: [{ reps: 8, weightKg: 52.5 }, { reps: 6, weightKg: 55 }] });
@@ -52,6 +52,13 @@ describe('backup', () => {
     expect(res).toEqual({ ok: true, backup: { ...backup, counts: { exercises: 2, entries: 2, runs: 0 }, data: { ...v1, runs: [] } } });
   });
 
+  it('reads a version 2 file, from before muscles could be chosen', async () => {
+    await seed();
+    const backup = await buildBackup(NOW);
+    delete backup.data.exercises.find((e) => e.muscles)!.muscles;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 2 }))).toEqual({ ok: true, backup });
+  });
+
   it('replaces what was there instead of merging', async () => {
     await seed();
     const backup = await buildBackup(NOW);
@@ -62,9 +69,11 @@ describe('backup', () => {
 
   const invalid: [string, (b: any) => void, string?][] = [
     ['another format', (b) => (b.format = 'annan-backup'), 'notBackup'],
-    ['a newer version', (b) => (b.version = 3), 'newer'],
+    ['a newer version', (b) => (b.version = 4), 'newer'],
     ['wrong counts', (b) => (b.counts.entries += 1)],
     ['an unknown key', (b) => (b.data.exercises[0].extra = 1)],
+    ['an unknown muscle', (b) => (b.data.exercises[0].muscles = ['svans'])],
+    ['a duplicate muscle', (b) => (b.data.exercises[0].muscles = ['chest', 'chest'])],
     ['a duplicate exercise id', (b) => (b.data.exercises[1].id = b.data.exercises[0].id)],
     ['a duplicate entry id', (b) => (b.data.entries[1].id = b.data.entries[0].id)],
     ['a duplicate name', (b) => Object.assign(b.data.exercises[1], { name: b.data.exercises[0].name, nameKey: b.data.exercises[0].nameKey })],

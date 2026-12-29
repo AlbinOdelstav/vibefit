@@ -1,11 +1,14 @@
 import Dexie, { type DBCore, type EntityTable } from 'dexie';
 import { toPlain } from './plain';
+import type { Muscle } from '../muscles/muscles';
 
 export interface Exercise {
   id: string;
   name: string;
   /** normalised name, unique: see nameKeyOf */
   nameKey: string;
+  /** chosen by the user; absent = guessed from the name, see musclesOf */
+  muscles?: Muscle[];
   createdAt: string;
   updatedAt: string;
 }

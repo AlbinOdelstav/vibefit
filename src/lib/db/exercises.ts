@@ -1,5 +1,6 @@
 import { db, newId, type Exercise } from './schema';
 import { now } from '../time/clock';
+import { sortMuscles, type Muscle } from '../muscles/muscles';
 
 export const NAME_MAX = 60;
 
@@ -20,7 +21,7 @@ function check(name: string): NameError | undefined {
   return name.length > NAME_MAX ? 'tooLong' : undefined;
 }
 
-export async function addExercise(raw: string): Promise<NameResult> {
+export async function addExercise(raw: string, muscles?: Muscle[]): Promise<NameResult> {
   const name = cleanName(raw);
   const reason = check(name);
   if (reason) return { ok: false, reason };
@@ -28,13 +29,14 @@ export async function addExercise(raw: string): Promise<NameResult> {
   return db.transaction('rw', db.exercises, async (): Promise<NameResult> => {
     if (await db.exercises.where('nameKey').equals(nameKey).count()) return { ok: false, reason: 'duplicate' };
     const at = now().toISOString();
-    const exercise: Exercise = { id: newId(), name, nameKey, createdAt: at, updatedAt: at };
+    const exercise: Exercise = { id: newId(), name, nameKey, ...(muscles && { muscles: sortMuscles(muscles) }), createdAt: at, updatedAt: at };
     await db.exercises.add(exercise);
     return { ok: true, exercise };
   });
 }
 
-export async function renameExercise(id: string, raw: string): Promise<NameResult> {
+/** Without `muscles` the stored choice, if any, is kept. */
+export async function updateExercise(id: string, raw: string, muscles?: Muscle[]): Promise<NameResult> {
   const name = cleanName(raw);
   const reason = check(name);
   if (reason) return { ok: false, reason };
@@ -44,7 +46,7 @@ export async function renameExercise(id: string, raw: string): Promise<NameResul
     if (!old) throw new Error('exercise not found');
     const other = await db.exercises.where('nameKey').equals(nameKey).first();
     if (other && other.id !== id) return { ok: false, reason: 'duplicate' };
-    const exercise: Exercise = { ...old, name, nameKey, updatedAt: now().toISOString() };
+    const exercise: Exercise = { ...old, name, nameKey, ...(muscles && { muscles: sortMuscles(muscles) }), updatedAt: now().toISOString() };
     await db.exercises.put(exercise);
     return { ok: true, exercise };
   });
