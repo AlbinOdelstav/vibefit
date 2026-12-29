@@ -3,7 +3,7 @@ import { addDays, localDay, now } from '../time/clock';
 
 /** Shared Swedish strings and formatting. Screen copy lives in the components. */
 export const sv = {
-  tabs: { ovningar: 'Övningar', lopning: 'Löpning', mer: 'Mer' },
+  tabs: { ovningar: 'Övningar', pass: 'Pass', lopning: 'Löpning', mer: 'Mer' },
   validation: {
     repsEmpty: 'fyll i antal reps.',
     repsRange: 'reps ska vara ett heltal mellan 1 och 999.',

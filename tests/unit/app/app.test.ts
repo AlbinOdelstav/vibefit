@@ -333,7 +333,7 @@ describe('editing', () => {
   it('deletes after confirmation', async () => {
     await seeded();
     await click('Ta bort passet');
-    expect(text()).toContain('Passet 20 dec med 1 set tas bort.');
+    expect(text()).toContain('”Bänkpress” 20 dec med 1 set tas bort.');
     await click('Avbryt');
     expect(await db.entries.count()).toBe(1);
     await click('Ta bort passet');
@@ -440,6 +440,43 @@ describe('import', () => {
     await open('#/installningar');
     await click('Importera säkerhetskopia');
     expect(text()).toContain('Filen är för stor (över 20 MB). Inget ändrades.');
+  });
+});
+
+describe('days', () => {
+  it('collects everything logged on a day, and stays open after visiting an entry', async () => {
+    const bench = await exercise();
+    const squat = await exercise('Knäböj');
+    await saveEntry({ exerciseId: squat.id, date: '2026-12-21', sets: [{ reps: 5, weightKg: 80 }] });
+    await saveEntry({ exerciseId: bench.id, date: '2026-12-22', sets: [{ reps: 8, weightKg: 50 }, { reps: 6, weightKg: 50 }] });
+    await saveRun({ date: '2026-12-22', distanceM: 5000, durationS: 1500 });
+    await open('#/pass');
+    const cards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('section.card')];
+    const read = (i: number): string => cards()[i].textContent!.replace(/\s+/g, ' ').trim();
+    expect(document.querySelector('nav a[aria-current="page"]')!.textContent).toContain('Pass');
+    expect(cards()).toHaveLength(2);
+    expect(read(0)).toContain('I dag');
+    expect(read(0)).toContain('1 övning · 2 set');
+    expect(read(0)).toContain('Bänkpress, Löpning 5 km');
+    expect(read(1)).toContain('I går');
+    expect(text()).not.toContain('50 kg × 8');
+
+    cards()[0].querySelector('button')!.click();
+    await settle();
+    expect(read(0)).toContain('50 kg × 8');
+    expect(read(0)).toContain('5:00 min/km');
+    expect(read(1)).not.toContain('80 kg × 5');
+    cards()[0].querySelector('a')!.click();
+    await settle();
+    expect(router.current.name).toBe('andra');
+    await close();
+    await open('#/pass');
+    expect(read(0)).toContain('50 kg × 8');
+  });
+
+  it('explains the empty list', async () => {
+    await open('#/pass');
+    expect(text()).toContain('Allt du loggar samma dag samlas här som ett pass.');
   });
 });
 

@@ -6,6 +6,7 @@
   import Exercises from './routes/Exercises.svelte';
   import Exercise from './routes/Exercise.svelte';
   import LogEntry from './routes/LogEntry.svelte';
+  import Sessions from './routes/Sessions.svelte';
   import Runs from './routes/Runs.svelte';
   import LogRun from './routes/LogRun.svelte';
   import Settings from './routes/Settings.svelte';
@@ -13,7 +14,7 @@
 
   const route = $derived(router.current);
   const showTabs = $derived(TAB_ROUTES.includes(route.name));
-  const active = $derived(route.name === 'installningar' ? 'mer' : route.name === 'lopning' ? 'lopning' : 'ovningar');
+  const active = $derived(route.name === 'installningar' ? 'mer' : route.name === 'lopning' || route.name === 'pass' ? route.name : 'ovningar');
 
   let keyboardOpen = $state(false);
 
@@ -22,6 +23,7 @@
     ovning: 'Övning',
     logga: 'Logga pass',
     andra: 'Ändra pass',
+    pass: 'Pass',
     lopning: 'Löpning',
     'logga-runda': 'Logga runda',
     'andra-runda': 'Ändra runda',
@@ -69,6 +71,8 @@
       <LogEntry exerciseId={route.id!} />
     {:else if route.name === 'andra'}
       <LogEntry entryId={route.id!} />
+    {:else if route.name === 'pass'}
+      <Sessions />
     {:else if route.name === 'lopning'}
       <Runs />
     {:else if route.name === 'logga-runda'}

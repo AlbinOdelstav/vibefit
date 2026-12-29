@@ -379,7 +379,7 @@
 
 <Sheet bind:open={deleteOpen} title="Ta bort passet?">
   {#if entry}
-    <p>Passet {formatDay(entry.date)} med {entry.sets.length} set tas bort. Det går inte att ångra, utom från en säkerhetskopia.</p>
+    <p>”{exercise?.name}” {formatDay(entry.date).toLowerCase()} med {entry.sets.length} set tas bort. Det går inte att ångra, utom från en säkerhetskopia.</p>
   {/if}
   {#snippet actions()}
     <Button variant="secondary" data-autofocus onclick={() => (deleteOpen = false)}>Avbryt</Button>

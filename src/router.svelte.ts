@@ -1,4 +1,4 @@
-export type RouteName = 'ovningar' | 'ovning' | 'logga' | 'andra' | 'lopning' | 'logga-runda' | 'andra-runda' | 'installningar' | 'okand';
+export type RouteName = 'ovningar' | 'ovning' | 'logga' | 'andra' | 'pass' | 'lopning' | 'logga-runda' | 'andra-runda' | 'installningar' | 'okand';
 
 export interface Route {
   name: RouteName;
@@ -8,7 +8,7 @@ export interface Route {
   path: string;
 }
 
-export const TAB_ROUTES: RouteName[] = ['ovningar', 'ovning', 'lopning', 'installningar'];
+export const TAB_ROUTES: RouteName[] = ['ovningar', 'ovning', 'pass', 'lopning', 'installningar'];
 
 function decode(s: string): string {
   try {
@@ -28,6 +28,7 @@ export function parseRoute(hash: string): Route {
   if (first === 'ovning' && segs.length === 2) return { name: 'ovning', id: decode(second), path };
   if (first === 'ovning' && segs.length === 3 && third === 'logga') return { name: 'logga', id: decode(second), path };
   if (first === 'logg' && segs.length === 2) return { name: 'andra', id: decode(second), path };
+  if (first === 'pass' && segs.length === 1) return { name: 'pass', path };
   if (first === 'lopning' && segs.length === 1) return { name: 'lopning', path };
   if (first === 'lopning' && segs.length === 2 && second === 'logga') return { name: 'logga-runda', path };
   if (first === 'runda' && segs.length === 2) return { name: 'andra-runda', id: decode(second), path };
