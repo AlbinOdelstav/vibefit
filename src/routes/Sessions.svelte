@@ -4,14 +4,17 @@
   import EmptyState from '../components/ui/EmptyState.svelte';
   import ErrorState from '../components/ui/ErrorState.svelte';
   import Spinner from '../components/ui/Spinner.svelte';
+  import PeriodCard from '../components/PeriodCard.svelte';
   import DayCard from '../components/DayCard.svelte';
   import { onVisible } from '../lib/platform/visibility';
   import { db } from '../lib/db/schema';
   import { buildDays, type TrainingDay } from '../lib/history/days';
   import { DAYS_KEY, loadExpanded, saveExpanded } from '../lib/state/expanded';
+  import { localDay, now } from '../lib/time/clock';
   import { navigate } from '../router.svelte';
 
   let days = $state.raw<TrainingDay[]>([]);
+  let today = $state(localDay(now()));
   let loading = $state(true);
   let failed = $state(false);
   let slow = $state(false);
@@ -28,6 +31,7 @@
     const t = setTimeout(() => (slow = true), 150);
     try {
       days = buildDays(...(await Promise.all([db.exercises.toArray(), db.entries.toArray(), db.runs.toArray()])));
+      today = localDay(now());
       failed = false;
     } catch (e) {
       console.error(e);
@@ -58,6 +62,7 @@
       action={{ label: 'Till Övningar', onclick: () => navigate('/', { replace: true }) }}
     />
   {:else}
+    <PeriodCard {days} {today} />
     <div class="list">
       {#each days as d (d.date)}<DayCard day={d} open={expanded.has(d.date)} ontoggle={() => toggle(d.date)} />{/each}
     </div>

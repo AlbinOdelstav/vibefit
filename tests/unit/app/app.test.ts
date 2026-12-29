@@ -475,12 +475,13 @@ describe('days', () => {
   });
 
   it('shows trained and untrained muscles, and lets unknown exercises be set', async () => {
+    localStorage.setItem('muscle-period-open', 'false');
     const odd = await exercise('Maskin 7');
     await saveEntry({ exerciseId: (await exercise()).id, date: '2026-12-22', sets: [{ reps: 8 }] });
     await saveEntry({ exerciseId: odd.id, date: '2026-12-22', sets: [{ reps: 8 }] });
     localStorage.setItem('expanded-days', '["2026-12-22"]');
     await open('#/pass');
-    const on = (): string[] => [...new Set([...document.querySelectorAll('svg .on')].map((x) => x.getAttribute('data-muscle')!))].sort();
+    const on = (): string[] => [...new Set([...document.querySelectorAll('.card svg .on')].map((x) => x.getAttribute('data-muscle')!))].sort();
     expect(on()).toEqual(['chest', 'shoulders', 'triceps']);
     expect(text()).toContain('Tränat Axlar, bröst, triceps');
     expect(text()).toContain('Inte tränat Kappmuskel, rygg,');
@@ -497,6 +498,29 @@ describe('days', () => {
     await open('#/pass');
     expect(on()).toEqual(['calves', 'chest', 'shoulders', 'triceps']);
     expect(text()).not.toContain('Välj muskler för');
+  });
+
+  it('sums the muscles over the last week, or over dates of your own', async () => {
+    await saveEntry({ exerciseId: (await exercise()).id, date: '2026-12-22', sets: [{ reps: 8 }] });
+    await saveEntry({ exerciseId: (await exercise('Latsdrag')).id, date: '2026-12-16', sets: [{ reps: 8 }] });
+    await saveEntry({ exerciseId: (await exercise('Vadpress')).id, date: '2026-12-15', sets: [{ reps: 8 }] });
+    await open('#/pass');
+    const card = (): string => document.querySelector('.period')!.textContent!.replace(/\s+/g, ' ');
+    expect(card()).toContain('Senaste 7 dagarna · 2 pass');
+    expect(card()).toContain('Tränat Axlar, bröst, rygg, biceps, triceps Inte');
+    await click('14 dagar');
+    expect(card()).toContain('Senaste 14 dagarna · 3 pass');
+    expect(card()).toContain('triceps, vader Inte');
+    await click('Eget');
+    expect([input('Från').value, input('Till').value]).toEqual(['2026-12-09', '2026-12-22']);
+    await type('Till', '2026-12-01');
+    expect(card()).toContain('Från-datumet är efter till-datumet.');
+    await type('Till', '2026-12-15');
+    expect(card()).toContain('9 dec – 15 dec · 1 pass');
+    expect(card()).toContain('Tränat Vader Inte');
+    await close();
+    await open('#/pass');
+    expect(card()).toContain('9 dec – 15 dec · 1 pass');
   });
 
   it('explains the empty list', async () => {

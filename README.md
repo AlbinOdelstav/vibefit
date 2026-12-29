@@ -2,7 +2,7 @@
 
 A small, personal gym log for Android. Add your own exercises, log sets with individual reps and optional weight,
 and see how you improve over time in a list and a graph. The **Pass** tab shows everything you did on each day, with a
-body map of the muscles you trained and the ones you did not. Runs are logged by distance and time, with the pace worked out
+body map of the muscles you trained and the ones you did not, per day and summed over a week or any period you choose. Runs are logged by distance and time, with the pace worked out
 for you. The app itself is in Swedish.
 
 All data stays on the phone: no account, no server, and Android's cloud backup is turned off. Export a backup now and

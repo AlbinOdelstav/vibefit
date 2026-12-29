@@ -1,7 +1,15 @@
 <script lang="ts">
+  import Icon from './ui/Icon.svelte';
+  import type { Exercise } from '../lib/db/schema';
+  import { exercisePath } from '../router.svelte';
   import { formatMuscles, MUSCLES, type Muscle } from '../lib/muscles/muscles';
 
-  let { trained }: { trained: Muscle[] } = $props();
+  interface Props {
+    trained: Muscle[];
+    /** exercises missing from the map because their muscles are not known */
+    unknown?: Exercise[];
+  }
+  let { trained, unknown = [] }: Props = $props();
   const rest = $derived(MUSCLES.filter((m) => !trained.includes(m)));
 
   // One half of a body 100 wide and 220 tall; the other half is the same paths mirrored around x = 50.
@@ -67,11 +75,36 @@
     {/if}
   </dl>
 </div>
+{#each unknown as e (e.id)}
+  <a href="#{exercisePath(e.id)}">
+    <span>Välj muskler för {e.name}</span>
+    <Icon name="chevron" size={20} />
+  </a>
+{/each}
 
 <style>
   .map {
     border-top: 1px solid var(--hairline);
     padding: var(--sp-4);
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    min-height: var(--tap);
+    padding: var(--sp-3) var(--sp-4);
+    border-top: 1px solid var(--hairline);
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a:active {
+    background: var(--surface-2);
+  }
+  a:focus-visible {
+    outline-offset: -2px;
   }
   .figures {
     display: flex;

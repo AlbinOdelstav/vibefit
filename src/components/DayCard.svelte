@@ -3,7 +3,7 @@
   import Icon from './ui/Icon.svelte';
   import BodyMap from './BodyMap.svelte';
   import type { TrainingDay } from '../lib/history/days';
-  import { entryPath, exercisePath, runPath } from '../router.svelte';
+  import { entryPath, runPath } from '../router.svelte';
   import { formatDay, formatDistance, formatDuration, formatPace, formatSet, plural } from '../lib/i18n/sv';
 
   interface Props {
@@ -33,13 +33,7 @@
   </button>
   {#if open}
     <div id="{uid}-items" transition:slide={{ duration }}>
-      <BodyMap trained={day.muscles} />
-      {#each day.unknown as e (e.id)}
-        <a href="#{exercisePath(e.id)}">
-          <span class="main sub">Välj muskler för {e.name}</span>
-          <Icon name="chevron" size={20} />
-        </a>
-      {/each}
+      <BodyMap trained={day.muscles} unknown={day.unknown} />
       {#each day.items as { entry, name } (entry.id)}
         <a href="#{entryPath(entry.id)}">
           <span class="main">
