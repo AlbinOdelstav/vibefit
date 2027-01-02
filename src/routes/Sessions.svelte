@@ -5,15 +5,22 @@
   import ErrorState from '../components/ui/ErrorState.svelte';
   import Spinner from '../components/ui/Spinner.svelte';
   import PeriodCard from '../components/PeriodCard.svelte';
+  import NameSheet from '../components/NameSheet.svelte';
   import DayCard from '../components/DayCard.svelte';
   import { onVisible } from '../lib/platform/visibility';
-  import { db } from '../lib/db/schema';
+  import { db, type Exercise } from '../lib/db/schema';
+  import { getSettings } from '../lib/db/settings';
+  import { EQUIPMENT, type Equipment } from '../lib/muscles/equipment';
   import { buildDays, type TrainingDay } from '../lib/history/days';
   import { DAYS_KEY, loadExpanded, saveExpanded } from '../lib/state/expanded';
   import { localDay, now } from '../lib/time/clock';
-  import { navigate } from '../router.svelte';
+  import { exercisePath, navigate } from '../router.svelte';
 
   let days = $state.raw<TrainingDay[]>([]);
+  let exercises = $state.raw<Exercise[]>([]);
+  let equipment = $state.raw<readonly Equipment[]>(EQUIPMENT);
+  let addOpen = $state(false);
+  let addName = $state('');
   let today = $state(localDay(now()));
   let loading = $state(true);
   let failed = $state(false);
@@ -27,10 +34,18 @@
     saveExpanded(next, DAYS_KEY);
   }
 
+  function add(name: string): void {
+    addName = name;
+    addOpen = true;
+  }
+
   async function load(): Promise<void> {
     const t = setTimeout(() => (slow = true), 150);
     try {
-      days = buildDays(...(await Promise.all([db.exercises.toArray(), db.entries.toArray(), db.runs.toArray()])));
+      const [all, entries, runs, settings] = await Promise.all([db.exercises.toArray(), db.entries.toArray(), db.runs.toArray(), getSettings()]);
+      exercises = all;
+      equipment = settings.equipment ?? EQUIPMENT;
+      days = buildDays(all, entries, runs);
       today = localDay(now());
       failed = false;
     } catch (e) {
@@ -64,10 +79,12 @@
   {:else}
     <PeriodCard {days} {today} />
     <div class="list">
-      {#each days as d (d.date)}<DayCard day={d} open={expanded.has(d.date)} ontoggle={() => toggle(d.date)} />{/each}
+      {#each days as d (d.date)}<DayCard day={d} {exercises} {equipment} onadd={add} open={expanded.has(d.date)} ontoggle={() => toggle(d.date)} />{/each}
     </div>
   {/if}
 </Screen>
+
+<NameSheet bind:open={addOpen} initialName={addName} onsaved={(e) => navigate(exercisePath(e.id))} />
 
 <style>
   .list {

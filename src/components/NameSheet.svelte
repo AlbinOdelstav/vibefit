@@ -3,6 +3,7 @@
   import Sheet from './ui/Sheet.svelte';
   import Button from './ui/Button.svelte';
   import Icon from './ui/Icon.svelte';
+  import Chips from './ui/Chips.svelte';
   import Field from './ui/Field.svelte';
   import type { Exercise } from '../lib/db/schema';
   import { addExercise, cleanName, NAME_MAX, updateExercise, type NameError } from '../lib/db/exercises';
@@ -14,10 +15,12 @@
     open?: boolean;
     /** the exercise to change; undefined = create a new one */
     exercise?: Exercise;
+    /** filled in for a new one */
+    initialName?: string;
     onsaved: (exercise: Exercise) => void;
     ondelete?: () => void;
   }
-  let { open = $bindable(false), exercise, onsaved, ondelete }: Props = $props();
+  let { open = $bindable(false), exercise, initialName = '', onsaved, ondelete }: Props = $props();
 
   let name = $state('');
   let error = $state('');
@@ -37,7 +40,7 @@
   $effect.pre(() => {
     if (!open) return;
     // Only opening resets the field: a reload behind the sheet must not overwrite what is being typed.
-    name = untrack(() => exercise?.name) ?? '';
+    name = untrack(() => exercise?.name ?? initialName);
     chosen = untrack(() => exercise?.muscles);
     choosing = false;
     error = '';
@@ -101,11 +104,7 @@
         <span class={['arrow', { open: choosing }]}><Icon name="chevron" size={20} /></span>
       </button>
       {#if choosing}
-        <div class="chips" id="{uid}-muscles" role="group" aria-label="Muskler">
-          {#each MUSCLES as m (m)}
-            <button type="button" aria-pressed={muscles.includes(m)} onclick={() => toggle(m)}>{MUSCLE_NAMES[m]}</button>
-          {/each}
-        </div>
+        <Chips id="{uid}-muscles" label="Muskler" options={MUSCLES} names={MUSCLE_NAMES} selected={muscles} ontoggle={toggle} />
       {/if}
     </div>
     {#if exercise}
@@ -150,24 +149,6 @@
   }
   .arrow.open {
     transform: rotate(-90deg);
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    margin-top: var(--sp-2);
-  }
-  .chips button {
-    padding: 0 var(--sp-4);
-    border: 1px solid var(--ctrl-border);
-    border-radius: var(--r-pill);
-    background: none;
-    font-size: var(--fs-sm);
-  }
-  .chips button[aria-pressed='true'] {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--on-primary);
   }
   .err {
     color: var(--danger);

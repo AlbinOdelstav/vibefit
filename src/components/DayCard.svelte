@@ -2,16 +2,23 @@
   import { slide } from 'svelte/transition';
   import Icon from './ui/Icon.svelte';
   import BodyMap from './BodyMap.svelte';
+  import FullBody from './FullBody.svelte';
+  import type { Exercise } from '../lib/db/schema';
+  import type { Equipment } from '../lib/muscles/equipment';
   import type { TrainingDay } from '../lib/history/days';
   import { entryPath, runPath } from '../router.svelte';
   import { formatDay, formatDistance, formatDuration, formatPace, formatSet, plural } from '../lib/i18n/sv';
 
   interface Props {
     day: TrainingDay;
+    /** everything the user can do, for the suggestions */
+    exercises: Exercise[];
+    equipment: readonly Equipment[];
+    onadd: (name: string) => void;
     open: boolean;
     ontoggle: () => void;
   }
-  let { day, open, ontoggle }: Props = $props();
+  let { day, exercises, equipment, onadd, open, ontoggle }: Props = $props();
 
   const uid = $props.id();
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
@@ -34,6 +41,7 @@
   {#if open}
     <div id="{uid}-items" transition:slide={{ duration }}>
       <BodyMap trained={day.muscles} unknown={day.unknown} />
+      <FullBody trained={day.muscles} {exercises} {equipment} {onadd} />
       {#each day.items as { entry, name } (entry.id)}
         <a href="#{entryPath(entry.id)}">
           <span class="main">

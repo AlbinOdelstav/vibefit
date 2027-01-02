@@ -1,5 +1,6 @@
 import Dexie, { type DBCore, type EntityTable } from 'dexie';
 import { toPlain } from './plain';
+import type { Equipment } from '../muscles/equipment';
 import type { Muscle } from '../muscles/muscles';
 
 export interface Exercise {
@@ -44,6 +45,8 @@ export interface Run {
 export interface Settings {
   id: 'singleton';
   lastBackupAt?: string;
+  /** what the user has to train with; absent = not chosen, so anything goes */
+  equipment?: Equipment[];
   schemaVersion: 1;
 }
 

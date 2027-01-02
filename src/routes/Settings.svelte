@@ -3,11 +3,13 @@
   import Screen from '../components/shell/Screen.svelte';
   import SettingsGroup from '../components/SettingsGroup.svelte';
   import SettingsRows from '../components/SettingsRows.svelte';
+  import EquipmentSheet from '../components/EquipmentSheet.svelte';
   import Sheet from '../components/ui/Sheet.svelte';
   import Button from '../components/ui/Button.svelte';
   import { navigate } from '../router.svelte';
   import { db } from '../lib/db/schema';
-  import { getSettings } from '../lib/db/settings';
+  import { getSettings, updateSettings } from '../lib/db/settings';
+  import { EQUIPMENT, formatEquipment, type Equipment } from '../lib/muscles/equipment';
   import { exportBackup } from '../lib/backup/exportAction';
   import { parseBackup, type Backup } from '../lib/backup/format';
   import { replaceAll } from '../lib/backup/import';
@@ -19,6 +21,8 @@
   import { toasts } from '../lib/state/toasts.svelte';
 
   let lastBackupAt = $state<string | undefined>();
+  let equipment = $state.raw<readonly Equipment[]>(EQUIPMENT);
+  let equipmentOpen = $state(false);
   let exporting = $state(false);
   let exportError = $state('');
   let importing = $state(false);
@@ -37,7 +41,18 @@
   let today = $state(localDay(now()));
 
   async function loadSettings(): Promise<void> {
-    lastBackupAt = (await getSettings()).lastBackupAt;
+    const settings = await getSettings();
+    lastBackupAt = settings.lastBackupAt;
+    equipment = settings.equipment ?? EQUIPMENT;
+  }
+  async function setEquipment(next: Equipment[]): Promise<void> {
+    equipment = next;
+    try {
+      await updateSettings({ equipment: next });
+    } catch (e) {
+      console.error(e);
+      toasts.show({ text: 'Kunde inte spara redskapen', tone: 'danger' });
+    }
   }
   onMount(() => {
     void loadSettings().catch((e) => console.error(e));
@@ -172,6 +187,10 @@
 <Screen>
   <h1 class="screen-title" tabindex="-1">Mer</h1>
 
+  <SettingsGroup title="Träning">
+    <SettingsRows label="Redskap" description={formatEquipment(equipment)} onclick={() => (equipmentOpen = true)} />
+  </SettingsGroup>
+
   <SettingsGroup title="Säkerhetskopia" help="Din träningsdata finns bara på den här telefonen. Exportera då och då så att du kan återställa den.">
     <SettingsRows label="Senaste säkerhetskopia" description={lastBackupText} />
     <SettingsRows
@@ -196,6 +215,8 @@
     <SettingsRows label="Version {__APP_VERSION__}" />
   </SettingsGroup>
 </Screen>
+
+<EquipmentSheet bind:open={equipmentOpen} {equipment} onchange={setEquipment} />
 
 <Sheet bind:open={confirmOpen} title="Ersätta all data?" onclose={() => (pending = undefined)}>
   {#if pending}
