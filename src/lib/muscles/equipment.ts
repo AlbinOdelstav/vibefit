@@ -1,7 +1,7 @@
 import { nameKeyOf } from '../db/exercises';
 
 /** What the user can have to train with. Body weight is always there, so it is not listed. */
-export const EQUIPMENT = ['barbell', 'dumbbells', 'kettlebell', 'bench', 'bar', 'bands', 'cable', 'machines'] as const;
+export const EQUIPMENT = ['barbell', 'dumbbells', 'kettlebell', 'bench', 'abwheel', 'bar', 'bands', 'cable', 'machines'] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
 export const EQUIPMENT_NAMES: Record<Equipment, string> = {
@@ -9,6 +9,7 @@ export const EQUIPMENT_NAMES: Record<Equipment, string> = {
   dumbbells: 'Hantlar',
   kettlebell: 'Kettlebell',
   bench: 'Träningsbänk',
+  abwheel: 'Abwheel',
   bar: 'Räckhävsstång',
   bands: 'Gummiband',
   cable: 'Kabelmaskin',
@@ -36,8 +37,10 @@ const RULES: [RegExp, Equipment[][]][] = [
   [/utan vikt|kroppsvikt|body.?weight/, NOTHING],
   [/kettlebell|(^|[\s-])kb($|[\s-])|swing/, [['kettlebell']]],
   [/(^|[\s-])(gummi|mini)?band/, [['bands']]],
+  [/ab.?wheel|maghjul|roll.?out/, [['abwheel']]],
+  [/goblet|arnold/, [['dumbbells'], ['kettlebell']]],
   [/bänk.?dip|bench.?dip/, [['bench']]],
-  [/(hantel|dumb.?bell|(^|[\s-])db[\s-]).*(bänk|bench)/, [['dumbbells', 'bench']]],
+  [/(hantel|dumb.?bell|(^|[\s-])db[\s-]).*(bänk|bench)|(lutande|incline).*(hantel|dumb.?bell)|hip.?thrust.*(hantel|hantlar|dumb.?bell)/, [['dumbbells', 'bench']]],
   [/hantel|hantlar|dumb.?bell|(^|[\s-])db($|[\s-])/, [['dumbbells']]],
   [/smith|maskin|machine|pec.?dec|(ben|leg).?press|benspark|bensträck|leg.?ext|(ben|lår|leg|hamstring).?curl|(^|[\s-])hack|vadpress|adduktor|abduktor|adductor|abductor/, [['machines']]],
   [/hakdrag|upright.?row/, FREE],
@@ -53,7 +56,7 @@ const RULES: [RegExp, Equipment[][]][] = [
   [/bulgar|step.?up/, [['bench']]],
   [/utfall|lunge/, NOTHING],
   [/knäböj|benböj|frontböj|squat/, FREE],
-  [/axelpress|militär|military|shoulder.?press|overhead|(^|[\s-])ohp|arnold|push.?press/, FREE],
+  [/axelpress|militär|military|shoulder.?press|overhead|(^|[\s-])ohp|push.?press/, FREE],
   [/sidolyft|framåtlyft|axellyft|lateral|front.?raise/, [['dumbbells'], ['cable'], ['bands']]],
   [/fly/, [['dumbbells'], ['cable']]],
   [/rodd|(^|[\s-])row/, [...FREE, ['cable'], ['bands']]],

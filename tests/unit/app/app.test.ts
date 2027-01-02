@@ -530,7 +530,7 @@ describe('days', () => {
     await open('#/installningar');
     expect(text()).toContain('Redskap Alla');
     await click('Redskap');
-    for (const name of ['Skivstång', 'Hantlar', 'Kettlebell', 'Träningsbänk', 'Räckhävsstång', 'Gummiband', 'Kabelmaskin', 'Gymmaskiner']) await click(name);
+    for (const name of ['Skivstång', 'Hantlar', 'Kettlebell', 'Träningsbänk', 'Abwheel', 'Räckhävsstång', 'Gummiband', 'Kabelmaskin', 'Gymmaskiner']) await click(name);
     await click('Klar');
     expect(text()).toContain('Redskap Bara kroppsvikt');
     await close();
@@ -539,6 +539,33 @@ describe('days', () => {
     expect(after).toContain('Knäböj utan vikt');
     expect(after).not.toContain('Marklyft');
     expect(after).toContain('Kräver fler redskap: kappmuskel, rygg, biceps, underarmar');
+  });
+
+  it('never touches saved data when suggesting and swapping, also with own exercises named like common ones', async () => {
+    // As saved by 0.7.0, before there was an ab wheel to choose.
+    await updateSettings({ equipment: ['dumbbells', 'bench'] });
+    const bench = await exercise();
+    for (const name of ['Goblet squat', 'abwheel', 'Hantelrodd', 'Maskin 7']) await exercise(name);
+    await addExercise('Plankan', ['abs']);
+    await saveEntry({ exerciseId: bench.id, date: '2026-12-22', sets: [{ reps: 8, weightKg: 20 }] });
+    await saveRun({ date: '2026-12-21', distanceM: 5000, durationS: 1500 });
+    localStorage.setItem('expanded-days', '["2026-12-22"]');
+    const dump = async (): Promise<string> => JSON.stringify(await Promise.all([db.exercises.toArray(), db.entries.toArray(), db.runs.toArray(), db.settings.toArray()]));
+    const before = await dump();
+    await open('#/pass');
+    [...document.querySelectorAll('button')].find((b) => b.textContent!.includes('Fyll hela kroppen'))!.click();
+    await settle();
+    const names = (): string[] => [...document.querySelectorAll('.full .name')].map((x) => x.textContent!.toLowerCase());
+    const first = names();
+    const count = document.querySelectorAll('.full .swap').length;
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count * 4; i++) {
+      document.querySelectorAll<HTMLButtonElement>('.full .swap')[i % count]?.click();
+      await settle(0);
+      expect(new Set(names()).size).toBe(first.length);
+    }
+    expect(names()).not.toEqual(first);
+    expect(await dump()).toBe(before);
   });
 
   it('shows the muscles of a single exercise, on its own page and on a logged entry', async () => {

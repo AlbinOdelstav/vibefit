@@ -8,6 +8,7 @@ import { MUSCLES, type Muscle } from './muscles';
 export const COMMON = [
   'Knäböj',
   'Marklyft',
+  'Hantelpress på bänk',
   'Bänkpress',
   'Latsdrag',
   'Sittande rodd',
@@ -26,6 +27,7 @@ export const COMMON = [
   'Adduktormaskin',
   'Handledscurl',
   'Shrugs',
+  'Hantelrodd',
   'Enarmsrodd',
   'Chins',
   'Dead hang',
@@ -35,6 +37,25 @@ export const COMMON = [
   'Knäböj utan vikt',
   'Bröstpress i maskin',
   'Rodd i maskin',
+  'Abwheel',
+  'Goblet squat',
+  'Sumo squat med hantel',
+  'Bulgariska utfall',
+  'Step-up på bänk',
+  'Hip thrust med hantel',
+  'Lutande hantelpress',
+  'Hantelflyes på bänk',
+  'Hantelpullover på bänk',
+  'Omvända flyes med hantlar',
+  'Arnoldpress',
+  'Fransk press med hantel',
+  'Triceps kickback',
+  'Omvänd handledscurl',
+  'Farmers walk',
+  'Tåhävningar med hantlar',
+  'Enbens tåhävningar',
+  'Sidoplanka',
+  'Russian twist',
 ];
 
 export interface Suggestion {
@@ -45,6 +66,19 @@ export interface Suggestion {
   adds: Muscle[];
 }
 
+/** Everything that can be done with the equipment and trains something that is left, own exercises first. */
+function candidates(trained: Muscle[], own: Exercise[], equipment: readonly Equipment[]): Suggestion[] {
+  const taken = new Set(own.map((e) => nameKeyOf(e.name)));
+  const all: { name: string; exercise?: Exercise; muscles?: Muscle[] }[] = [
+    ...own.map((exercise) => ({ name: exercise.name, exercise, muscles: musclesOf(exercise) })),
+    ...COMMON.filter((name) => !taken.has(nameKeyOf(name))).map((name) => ({ name, muscles: guessMuscles(name) })),
+  ];
+  return all
+    .filter(({ name }) => canDo(name, equipment))
+    .map(({ name, exercise, muscles = [] }) => ({ name, exercise, adds: MUSCLES.filter((m) => !trained.includes(m) && muscles.includes(m)) }))
+    .filter((s) => s.adds.length);
+}
+
 /**
  * A short list of exercises that together train what is left of the body. Greedy: always the one that adds
  * the most. The user's own exercises win unless a common one adds at least two muscles more.
@@ -52,13 +86,7 @@ export interface Suggestion {
  */
 export function suggestExercises(trained: Muscle[], own: Exercise[], equipment: readonly Equipment[] = EQUIPMENT): Suggestion[] {
   const missing = MUSCLES.filter((m) => !trained.includes(m));
-  const taken = new Set(own.map((e) => nameKeyOf(e.name)));
-  const pool: Suggestion[] = [
-    ...own.map((exercise) => ({ name: exercise.name, exercise, muscles: musclesOf(exercise) })),
-    ...COMMON.filter((name) => !taken.has(nameKeyOf(name))).map((name) => ({ name, exercise: undefined, muscles: guessMuscles(name) })),
-  ]
-    .filter(({ name }) => canDo(name, equipment))
-    .map(({ name, exercise, muscles = [] }) => ({ name, exercise, adds: missing.filter((m) => muscles.includes(m)) }));
+  const pool = candidates(trained, own, equipment);
 
   const picked: Suggestion[] = [];
   const left = new Set(missing);
@@ -79,4 +107,19 @@ export function suggestExercises(trained: Muscle[], own: Exercise[], equipment: 
     const others = keep.filter((o) => o !== s).flatMap((o) => o.adds);
     return s.adds.every((m) => others.includes(m)) ? keep.filter((o) => o !== s) : keep;
   }, picked);
+}
+
+/**
+ * The next exercise that can stand in for `list[index]` without leaving a muscle out; undefined when there is none.
+ * Asking again for the answer goes through them all and comes back to the first.
+ */
+export function nextAlternative(list: Suggestion[], index: number, trained: Muscle[], own: Exercise[], equipment: readonly Equipment[] = EQUIPMENT): Suggestion | undefined {
+  const current = list[index];
+  const others = list.filter((_, i) => i !== index);
+  const needed = current.adds.filter((m) => !others.some((o) => o.adds.includes(m)));
+  const pool = candidates(trained, own, equipment);
+  const at = pool.findIndex((s) => s.name === current.name);
+  return [...pool.slice(at + 1), ...pool.slice(0, Math.max(at, 0))].find(
+    (s) => !others.some((o) => o.name === s.name) && needed.every((m) => s.adds.includes(m)) && s.adds.some((m) => current.adds.includes(m)),
+  );
 }

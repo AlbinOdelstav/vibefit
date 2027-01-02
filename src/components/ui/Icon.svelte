@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = 'back' | 'close' | 'chevron' | 'plus' | 'trash' | 'pencil' | 'warn' | 'info' | 'more' | 'dumbbell' | 'calendar' | 'run';
+  export type IconName = 'back' | 'close' | 'chevron' | 'plus' | 'trash' | 'pencil' | 'warn' | 'info' | 'more' | 'dumbbell' | 'calendar' | 'run' | 'swap';
 </script>
 
 <script lang="ts">
@@ -12,6 +12,7 @@
   let { name, size = 24, label, filled = false }: Props = $props();
 
   const paths: Record<IconName, string> = {
+    swap: 'M4 8.5h15M15.5 5l3.5 3.5-3.5 3.5M20 15.5H5M8.5 12 5 15.5 8.5 19',
     more: 'M5 12h.01M12 12h.01M19 12h.01',
     back: 'M15 5l-7 7 7 7',
     close: 'M6 6l12 12M18 6 6 18',

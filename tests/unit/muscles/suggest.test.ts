@@ -3,7 +3,7 @@ import type { Exercise } from '../../../src/lib/db/schema';
 import { guessMuscles } from '../../../src/lib/muscles/guess';
 import { MUSCLES, type Muscle } from '../../../src/lib/muscles/muscles';
 import { canDo, EQUIPMENT, equipmentFor, type Equipment } from '../../../src/lib/muscles/equipment';
-import { COMMON, suggestExercises } from '../../../src/lib/muscles/suggest';
+import { COMMON, nextAlternative, suggestExercises } from '../../../src/lib/muscles/suggest';
 
 const own = (name: string, muscles?: Muscle[]): Exercise => ({ id: name, name, nameKey: name.toLowerCase(), muscles, createdAt: '', updatedAt: '' });
 
@@ -37,6 +37,25 @@ describe('suggestExercises', () => {
     expect(reach(['dumbbells'])).toBe(MUSCLES.length);
     expect(MUSCLES.filter((m) => !suggestExercises([], [], []).some((s) => s.adds.includes(m)))).toEqual(['traps', 'back', 'biceps', 'forearms']);
   });
+  it('offers stand-ins at home that keep the whole body covered, and comes back around', () => {
+    const home: Equipment[] = ['dumbbells', 'bench', 'abwheel'];
+    const start = suggestExercises([], [], home);
+    expect(new Set(start.flatMap((s) => s.adds)).size).toBe(MUSCLES.length);
+    start.forEach((first, i) => {
+      let list = start;
+      const seen = [first.name];
+      for (let n = 0; n < 50; n++) {
+        const next = nextAlternative(list, i, [], [], home);
+        if (!next || next.name === first.name) break;
+        expect(seen).not.toContain(next.name);
+        expect(canDo(next.name, home), next.name).toBe(true);
+        seen.push(next.name);
+        list = list.with(i, next);
+        expect(new Set(list.flatMap((s) => s.adds)).size, next.name).toBe(MUSCLES.length);
+      }
+      expect(seen.length, seen.join()).toBeGreaterThan(1);
+    });
+  });
   it('skips own exercises whose muscles are unknown', () => expect(suggestExercises([], [own('Maskin 7')]).some((s) => s.name === 'Maskin 7')).toBe(false));
 });
 
@@ -50,6 +69,11 @@ describe('canDo', () => {
     ['Machine chest press', ['barbell', 'bench'], false],
     ['Hängande benlyft', [], false],
     ['Benlyft', [], true],
+    ['Abwheel', ['dumbbells', 'bench'], false],
+    ['Ab wheel rollout', ['abwheel'], true],
+    ['Lutande hantelpress', ['dumbbells'], false],
+    ['Goblet squat', ['barbell'], false],
+    ['Hip thrust med hantel', ['dumbbells', 'bench'], true],
     ['Marklyft', ['dumbbells'], false],
     ['Rumänska marklyft', ['dumbbells'], true],
     ['Min egen övning', [], true],

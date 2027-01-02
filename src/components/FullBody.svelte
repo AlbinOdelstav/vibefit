@@ -4,7 +4,7 @@
   import type { Exercise } from '../lib/db/schema';
   import type { Equipment } from '../lib/muscles/equipment';
   import { formatMuscles, MUSCLES, type Muscle } from '../lib/muscles/muscles';
-  import { suggestExercises } from '../lib/muscles/suggest';
+  import { nextAlternative, suggestExercises, type Suggestion } from '../lib/muscles/suggest';
   import { exercisePath } from '../router.svelte';
   import { plural } from '../lib/i18n/sv';
 
@@ -20,7 +20,9 @@
   const uid = $props.id();
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
   let open = $state(false);
-  const suggestions = $derived(suggestExercises(trained, exercises, equipment));
+  /** swaps are written here, and last until what it is based on changes */
+  let suggestions = $derived<Suggestion[]>(suggestExercises(trained, exercises, equipment));
+  const alternatives = $derived(suggestions.map((_, i) => nextAlternative(suggestions, i, trained, exercises, equipment)));
   const missing = $derived(MUSCLES.filter((m) => !trained.includes(m)));
   const beyond = $derived(missing.filter((m) => !suggestions.some((s) => s.adds.includes(m))));
 </script>
@@ -38,13 +40,19 @@
     </button>
     {#if open}
       <ul id="{uid}-list" role="list" transition:slide={{ duration }}>
-        {#each suggestions as s (s.name)}
+        <!-- By place, so that the swap button keeps the focus. -->
+        {#each suggestions as s, i (i)}
           <li>
             {#if s.exercise}
               <a class="item" href="#{exercisePath(s.exercise.id)}">{@render content(s.name, s.adds)}<Icon name="chevron" size={20} /></a>
             {:else}
               <button type="button" class="item" aria-label="Lägg till {s.name}, {formatMuscles(s.adds).toLowerCase()}" onclick={() => onadd(s.name)}>
                 {@render content(s.name, s.adds)}<span class="add"><Icon name="plus" size={20} /></span>
+              </button>
+            {/if}
+            {#if alternatives[i]}
+              <button type="button" class="swap" aria-label="Byt ut {s.name}" onclick={() => (suggestions = suggestions.with(i, alternatives[i]!))}>
+                <Icon name="swap" size={20} />
               </button>
             {/if}
           </li>
@@ -82,11 +90,28 @@
     text-align: left;
     text-decoration: none;
   }
+  .item {
+    flex: 1;
+    min-width: 0;
+  }
+  .swap {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-lg);
+    border: 0;
+    border-left: 1px solid var(--hairline);
+    background: none;
+    color: var(--text-2);
+  }
+  .swap:active,
   .head:active,
   .item:active {
     background: var(--surface-2);
   }
   /* The box clips, so the focus ring has to be drawn inside it. */
+  .swap:focus-visible,
   .head:focus-visible,
   .item:focus-visible {
     outline-offset: -2px;
@@ -97,6 +122,7 @@
     list-style: none;
   }
   li {
+    display: flex;
     border-top: 1px solid var(--hairline);
   }
   .main {

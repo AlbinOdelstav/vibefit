@@ -26,8 +26,8 @@ const RULES: [RegExp, Muscle[]][] = [
 
   // core
   [/rygg(res|lyft|sträck)|back.?ext|hyperext|good.?morning|ländrygg/, ['lowerBack', 'glutes', 'hamstrings']],
-  [/plank|russian|rysk|sned|oblique|sid(o|e).?(böj|bend)|wood.?chop|pallof/, ['abs', 'obliques']],
-  [/benlyft|knälyft|(leg|knee).?raise|sit.?up|crunch|(^|[\s-])(mag|abs?($|[\s-]))|roll.?out/, ['abs']],
+  [/ab.?wheel|maghjul|roll.?out|plank|russian|rysk|sned|oblique|sid(o|e).?(böj|bend)|wood.?chop|pallof/, ['abs', 'obliques']],
+  [/benlyft|knälyft|(leg|knee).?raise|sit.?up|crunch|(^|[\s-])(mag|abs?($|[\s-]))/, ['abs']],
 
   // back
   [/pull.?over/, ['back', 'chest']],
