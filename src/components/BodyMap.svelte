@@ -8,8 +8,10 @@
     trained: Muscle[];
     /** exercises missing from the map because their muscles are not known */
     unknown?: Exercise[];
+    /** one exercise: smaller, and without the list of everything it does not train */
+    single?: boolean;
   }
-  let { trained, unknown = [] }: Props = $props();
+  let { trained, unknown = [], single = false }: Props = $props();
   const rest = $derived(MUSCLES.filter((m) => !trained.includes(m)));
 
   // One half of a body 100 wide and 220 tall; the other half is the same paths mirrored around x = 50.
@@ -61,16 +63,18 @@
   </figure>
 {/snippet}
 
-<div class="map">
+<div class={['map', { single }]}>
   <div class="figures">
     {@render figure(FRONT, 'Fram')}
     {@render figure(BACK, 'Bak')}
   </div>
   <dl>
     {#if trained.length}
-      <div><dt><span class="dot on"></span>Tränat</dt> <dd>{formatMuscles(trained)}</dd></div>
+      <div><dt><span class="dot on"></span>{single ? 'Tränar' : 'Tränat'}</dt> <dd>{formatMuscles(trained)}</dd></div>
+    {:else if single}
+      <div><dt><span class="dot"></span>Inga muskler valda</dt></div>
     {/if}
-    {#if rest.length}
+    {#if rest.length && !single}
       <div><dt><span class="dot"></span>Inte tränat</dt> <dd>{formatMuscles(rest)}</dd></div>
     {/if}
   </dl>
@@ -123,6 +127,24 @@
     margin-top: var(--sp-1);
     color: var(--text-3);
     font-size: var(--fs-caption);
+  }
+  .single {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    border-top: 0;
+  }
+  .single .figures {
+    flex: none;
+    gap: var(--sp-3);
+  }
+  .single svg {
+    height: 10rem;
+  }
+  .single dl {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
   }
   .body {
     fill: var(--surface-2);

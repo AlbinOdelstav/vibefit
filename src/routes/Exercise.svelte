@@ -9,6 +9,7 @@
   import ErrorState from '../components/ui/ErrorState.svelte';
   import Spinner from '../components/ui/Spinner.svelte';
   import EntryCard from '../components/EntryCard.svelte';
+  import MuscleCard from '../components/MuscleCard.svelte';
   import ProgressChart from '../components/ProgressChart.svelte';
   import NameSheet from '../components/NameSheet.svelte';
   import { onVisible } from '../lib/platform/visibility';
@@ -89,6 +90,7 @@
     <EmptyState title="Övningen finns inte" action={{ label: 'Till Övningar', onclick: () => navigate('/', { replace: true }) }} />
   {:else}
     <h1 class="screen-title name" tabindex="-1" bind:this={heading}>{exercise.name}</h1>
+    <MuscleCard {exercise} onchoose={() => (editOpen = true)} />
     {#if entries.length === 0}
       <EmptyState title="Inga pass än" text="Logga ditt första pass så syns historiken här." />
     {:else}

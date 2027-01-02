@@ -10,6 +10,7 @@
   import EmptyState from '../components/ui/EmptyState.svelte';
   import ErrorState from '../components/ui/ErrorState.svelte';
   import Spinner from '../components/ui/Spinner.svelte';
+  import MuscleCard from '../components/MuscleCard.svelte';
   import SetRow from '../components/SetRow.svelte';
   import { db, type Entry, type Exercise } from '../lib/db/schema';
   import { deleteEntry, previousEntry, saveEntry } from '../lib/db/entries';
@@ -310,6 +311,8 @@
   {:else}
     <h1 class="screen-title title" tabindex="-1" bind:this={heading}>{entryId === undefined ? 'Logga pass' : 'Ändra pass'}</h1>
     <p class="muted name">{exercise!.name}</p>
+    <!-- Not when logging a new one: there the form comes first. -->
+    {#if entry}<MuscleCard exercise={exercise!} />{/if}
 
     {#if restored}
       <Banner tone="info" role="status">Osparade ändringar har återställts. Kontrollera datumet innan du sparar.</Banner>

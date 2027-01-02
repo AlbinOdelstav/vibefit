@@ -500,6 +500,28 @@ describe('days', () => {
     expect(text()).not.toContain('Välj muskler för');
   });
 
+  it('shows the muscles of a single exercise, on its own page and on a logged entry', async () => {
+    const bench = await exercise();
+    const odd = await exercise('Maskin 7');
+    const on = (): string[] => [...new Set([...document.querySelectorAll('svg .on')].map((x) => x.getAttribute('data-muscle')!))].sort();
+    await open(`#/ovning/${bench.id}`);
+    expect(on()).toEqual(['chest', 'shoulders', 'triceps']);
+    expect(text()).toContain('Tränar Axlar, bröst, triceps');
+    expect(text()).not.toContain('Inte tränat');
+    await close();
+    const entry = await saveEntry({ exerciseId: bench.id, date: '2026-12-20', sets: [{ reps: 5 }] });
+    await open(`#/logg/${entry.id}`);
+    expect(on()).toEqual(['chest', 'shoulders', 'triceps']);
+    await close();
+    await open(`#/ovning/${odd.id}`);
+    await click('Välj muskler för övningen');
+    document.querySelector<HTMLButtonElement>('button.muscles')!.click();
+    await settle();
+    await click('Vader');
+    await click('Spara');
+    expect(on()).toEqual(['calves']);
+  });
+
   it('sums the muscles over the last week, or over dates of your own', async () => {
     await saveEntry({ exerciseId: (await exercise()).id, date: '2026-12-22', sets: [{ reps: 8 }] });
     await saveEntry({ exerciseId: (await exercise('Latsdrag')).id, date: '2026-12-16', sets: [{ reps: 8 }] });
